@@ -1,0 +1,33 @@
+# Build outputs
+bin/
+obj/
+dist/
+
+# User and IDE files
+.vs/
+.vscode/
+*.user
+*.rsuser
+*.suo
+
+# Logs and local diagnostics
+*.log
+logs/
+
+# OS files
+.DS_Store
+Thumbs.db
+desktop.ini
+
+# Local publish/install scratch
+publish/
+
+# NuGet
+*.nupkg
+*.snupkg
+
+# Test and coverage artifacts
+TestResults/
+coverage/
+*.coverage
+*.coveragexml
