@@ -2,7 +2,7 @@ DOTNET := /mnt/c/Program Files/dotnet/dotnet.exe
 CONFIGURATION := Release
 DIST_DIR := dist
 PUBLISH_DIR := $(DIST_DIR)
-PUBLISH_EXE := $(PUBLISH_DIR)/WindowsPtt.exe
+PUBLISH_EXE := $(PUBLISH_DIR)/MurmurKey.exe
 PUBLISH_DIR_WIN := $(shell wslpath -w "$(CURDIR)/$(PUBLISH_DIR)")
 PUBLISH_EXE_WIN := $(shell wslpath -w "$(CURDIR)/$(PUBLISH_EXE)")
 
@@ -14,7 +14,7 @@ help:
 	'  make restore  - Restore NuGet packages with Windows dotnet' \
 	'  make build    - Publish the single-file Windows executable' \
 	'  make publish  - Alias for make build' \
-	'  make install  - Copy the published exe to %LocalAppData%\WindowsPtt\App' \
+	'  make install  - Copy the published exe to %LocalAppData%\MurmurKey\App' \
 	'  make clean    - Remove build outputs'
 
 restore:
@@ -26,7 +26,7 @@ build: restore
 publish: build
 
 install: publish
-	powershell.exe -NoProfile -Command '$$ErrorActionPreference = "Stop"; $$dest = Join-Path $$env:LOCALAPPDATA "WindowsPtt\App"; New-Item -ItemType Directory -Force -Path $$dest | Out-Null; Copy-Item "$(PUBLISH_EXE_WIN)" -Destination ($$dest + "\WindowsPtt.exe") -Force; Write-Output ("Installed to " + $$dest + "\WindowsPtt.exe")'
+	powershell.exe -NoProfile -Command '$$ErrorActionPreference = "Stop"; $$dest = Join-Path $$env:LOCALAPPDATA "MurmurKey\App"; New-Item -ItemType Directory -Force -Path $$dest | Out-Null; Copy-Item "$(PUBLISH_EXE_WIN)" -Destination ($$dest + "\MurmurKey.exe") -Force; Write-Output ("Installed to " + $$dest + "\MurmurKey.exe")'
 
 clean:
 	"$(DOTNET)" clean

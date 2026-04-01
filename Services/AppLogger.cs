@@ -7,7 +7,7 @@ public sealed class AppLogger
     public AppLogger()
     {
         var appData = Environment.GetFolderPath(Environment.SpecialFolder.LocalApplicationData);
-        DirectoryPath = Path.Combine(appData, "WindowsPtt", "Logs");
+        DirectoryPath = Path.Combine(appData, "MurmurKey", "Logs");
         Directory.CreateDirectory(DirectoryPath);
     }
 

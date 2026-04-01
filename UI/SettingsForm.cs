@@ -22,7 +22,7 @@ public sealed class SettingsForm : Form
 
     public SettingsForm(AppSettings settings)
     {
-        Text = "Windows PTT Settings";
+        Text = "MurmurKey Settings";
         FormBorderStyle = FormBorderStyle.FixedDialog;
         MaximizeBox = false;
         MinimizeBox = false;

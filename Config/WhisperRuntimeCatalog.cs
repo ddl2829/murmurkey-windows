@@ -13,7 +13,7 @@ public static class WhisperRuntimeCatalog
     public static string GetInstallDirectory()
     {
         var appData = Environment.GetFolderPath(Environment.SpecialFolder.LocalApplicationData);
-        return Path.Combine(appData, "WindowsPtt", "Runtime", "whisper.cpp", ReleaseVersion);
+        return Path.Combine(appData, "MurmurKey", "Runtime", "whisper.cpp", ReleaseVersion);
     }
 
     public static string GetDownloadUrl()

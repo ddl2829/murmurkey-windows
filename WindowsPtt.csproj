@@ -2,6 +2,10 @@
   <PropertyGroup>
     <OutputType>WinExe</OutputType>
     <TargetFramework>net8.0-windows</TargetFramework>
+    <AssemblyName>MurmurKey</AssemblyName>
+    <RootNamespace>WindowsPtt</RootNamespace>
+    <Product>MurmurKey</Product>
+    <Title>MurmurKey</Title>
     <Nullable>enable</Nullable>
     <ImplicitUsings>enable</ImplicitUsings>
     <UseWindowsForms>true</UseWindowsForms>
@@ -18,5 +22,9 @@
 
   <ItemGroup>
     <PackageReference Include="NAudio" Version="2.2.1" />
+  </ItemGroup>
+
+  <ItemGroup>
+    <EmbeddedResource Include="Assets/tray-icon.ico" LogicalName="MurmurKey.Assets.tray-icon.ico" />
   </ItemGroup>
 </Project>

@@ -39,7 +39,7 @@ public static class WhisperModelCatalog
     public static string GetDefaultPath(string modelName)
     {
         var appData = Environment.GetFolderPath(Environment.SpecialFolder.LocalApplicationData);
-        var modelsDirectory = Path.Combine(appData, "WindowsPtt", "Models");
+        var modelsDirectory = Path.Combine(appData, "MurmurKey", "Models");
         return Path.Combine(modelsDirectory, $"ggml-{Normalize(modelName)}.bin");
     }
 

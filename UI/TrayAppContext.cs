@@ -42,8 +42,8 @@ public sealed class TrayAppContext : ApplicationContext
         _uiContext = SynchronizationContext.Current ?? new WindowsFormsSynchronizationContext();
         _notifyIcon = new NotifyIcon
         {
-            Icon = SystemIcons.Information,
-            Text = "Windows PTT",
+            Icon = AppIconLoader.LoadTrayIcon(),
+            Text = "MurmurKey",
             Visible = true,
             ContextMenuStrip = BuildMenu()
         };
@@ -184,7 +184,7 @@ public sealed class TrayAppContext : ApplicationContext
         _recording = session;
         _hotkeyActive = true;
         _logger.Info($"Recording started. path='{filePath}', sample_rate={_settings.SampleRate}, channels={_settings.Channels}");
-        UpdateTray(() => _notifyIcon.Text = "Windows PTT - Recording");
+        UpdateTray(() => _notifyIcon.Text = "MurmurKey - Recording");
         _soundPlayer.PlayListeningCue();
     }
 
@@ -193,7 +193,7 @@ public sealed class TrayAppContext : ApplicationContext
         _hotkeyActive = false;
         _logger.Info("Recording stop requested.");
         _recording?.Stop();
-        UpdateTray(() => _notifyIcon.Text = "Windows PTT - Processing");
+        UpdateTray(() => _notifyIcon.Text = "MurmurKey - Processing");
     }
 
     private async void OnRecordingStopped(object? sender, NAudio.Wave.StoppedEventArgs e)
@@ -234,21 +234,21 @@ public sealed class TrayAppContext : ApplicationContext
             var modelAvailability = await EnsureModelReadyForUseAsync();
             _settings.WhisperModelPath = modelAvailability.ModelPath;
             _settingsStore.Save(_settings);
-            UpdateTray(() => _notifyIcon.Text = "Windows PTT - Transcribing");
+            UpdateTray(() => _notifyIcon.Text = "MurmurKey - Transcribing");
             var transcript = await _transcriber.TranscribeAsync(_settings, audioPath, CancellationToken.None);
             if (!TranscriptFilter.TryGetPasteableText(transcript, out var filteredTranscript))
             {
                 _logger.Info($"Transcript suppressed as silence or marker-only output. raw='{transcript.Replace(Environment.NewLine, "\\n", StringComparison.Ordinal)}'");
-                UpdateTray(() => _notifyIcon.Text = "Windows PTT");
+                UpdateTray(() => _notifyIcon.Text = "MurmurKey");
                 return;
             }
 
             _logger.Info($"Transcript accepted for paste. raw_length={transcript.Length}, filtered_length={filteredTranscript.Length}");
             _logger.Info($"Transcript filtered_for_paste='{EscapeForLog(filteredTranscript)}'");
-            UpdateTray(() => _notifyIcon.Text = "Windows PTT - Pasting");
+            UpdateTray(() => _notifyIcon.Text = "MurmurKey - Pasting");
             await _pasteService.PasteTextAsync(filteredTranscript, CancellationToken.None);
             _logger.Info("Transcript pasted into focused application.");
-            UpdateTray(() => _notifyIcon.Text = "Windows PTT");
+            UpdateTray(() => _notifyIcon.Text = "MurmurKey");
         }
         catch (Exception ex)
         {
@@ -270,7 +270,7 @@ public sealed class TrayAppContext : ApplicationContext
                 _logger.Error($"Failed to delete temporary audio file '{audioPath}'.");
             }
 
-            UpdateTray(() => _notifyIcon.Text = "Windows PTT");
+            UpdateTray(() => _notifyIcon.Text = "MurmurKey");
             _transcriptionGate.Release();
         }
     }
@@ -282,7 +282,7 @@ public sealed class TrayAppContext : ApplicationContext
             _notifyIcon.Text = TrimTooltip(message);
             if (balloon)
             {
-                _notifyIcon.ShowBalloonTip(1200, "Windows PTT", message, ToolTipIcon.Info);
+                _notifyIcon.ShowBalloonTip(1200, "MurmurKey", message, ToolTipIcon.Info);
             }
         });
     }
@@ -291,8 +291,8 @@ public sealed class TrayAppContext : ApplicationContext
     {
         UpdateTray(() =>
         {
-            _notifyIcon.Text = "Windows PTT - Error";
-            _notifyIcon.ShowBalloonTip(2500, "Windows PTT Error", message, ToolTipIcon.Error);
+            _notifyIcon.Text = "MurmurKey - Error";
+            _notifyIcon.ShowBalloonTip(2500, "MurmurKey Error", message, ToolTipIcon.Error);
         });
     }
 

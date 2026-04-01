@@ -12,7 +12,7 @@ public sealed class SettingsStore
     public SettingsStore()
     {
         var appData = Environment.GetFolderPath(Environment.SpecialFolder.LocalApplicationData);
-        DirectoryPath = Path.Combine(appData, "WindowsPtt");
+        DirectoryPath = Path.Combine(appData, "MurmurKey");
         FilePath = Path.Combine(DirectoryPath, "settings.json");
     }
 
