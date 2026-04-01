@@ -244,9 +244,10 @@ public sealed class TrayAppContext : ApplicationContext
             }
 
             _logger.Info($"Transcript accepted for paste. raw_length={transcript.Length}, filtered_length={filteredTranscript.Length}");
-            _logger.Info($"Transcript filtered_for_paste='{EscapeForLog(filteredTranscript)}'");
+            var transcriptToPaste = filteredTranscript;
+            _logger.Info($"Transcript filtered_for_paste='{EscapeForLog(transcriptToPaste)}'");
             UpdateTray(() => _notifyIcon.Text = "MurmurKey - Pasting");
-            await _pasteService.PasteTextAsync(filteredTranscript, CancellationToken.None);
+            await _pasteService.PasteTextAsync(transcriptToPaste, CancellationToken.None);
             _logger.Info("Transcript pasted into focused application.");
             UpdateTray(() => _notifyIcon.Text = "MurmurKey");
         }

@@ -28,6 +28,7 @@ public sealed class ClipboardPasteService
         await RunStaAsync(() =>
         {
             SendKeys.SendWait("^v");
+            SendKeys.SendWait(" ");
         }, cancellationToken);
 
         _logger.Info("Clipboard paste flow completed.");
