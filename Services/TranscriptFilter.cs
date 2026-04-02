@@ -13,6 +13,9 @@ public static partial class TranscriptFilter
     [GeneratedRegex(@"[\p{L}\p{N}]", RegexOptions.CultureInvariant)]
     private static partial Regex AlphaNumericRegex();
 
+    [GeneratedRegex(@"\s+", RegexOptions.CultureInvariant)]
+    private static partial Regex WhitespaceRegex();
+
     public static bool TryGetPasteableText(string transcript, out string filtered)
     {
         var lines = transcript
@@ -20,7 +23,7 @@ public static partial class TranscriptFilter
             .Where(line => !IsMarkerOnlyLine(line))
             .ToArray();
 
-        filtered = string.Join(Environment.NewLine, lines).Trim();
+        filtered = WhitespaceRegex().Replace(string.Join(' ', lines), " ").Trim();
         return !string.IsNullOrWhiteSpace(filtered) && AlphaNumericRegex().IsMatch(filtered);
     }
 
