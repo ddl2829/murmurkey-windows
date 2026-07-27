@@ -50,8 +50,8 @@ Current strengths:
    insertion adapters, clipboard fallback, verification, and undo.
 5. **History/recovery store:** transactional records and explicit transcript/
    audio retention.
-6. **Command engine:** separate deterministic command recognition from free
-   dictation and isolate privileged actions.
+6. **Writing command engine:** separate bounded editing, formatting, snippet,
+   and dictation-control commands from free dictation.
 7. **Settings/migration service:** versioned schema, atomic writes, validation,
    secrets, import/export, and policy.
 8. **Update/model manager:** signed metadata, hashes, progress, disk planning,
@@ -85,7 +85,7 @@ without a separately documented purpose and consent.
 - Local recognition engine interface and hardware-acceleration strategy.
 - UI Automation/direct insertion versus clipboard fallback ordering.
 - Streaming recognition architecture and provisional text correction.
-- Plugin or scripting trust model.
+- Writing extension or scripting trust model.
 - Model manifest source, integrity verification, licensing, and update policy.
 - Single-instance and inter-process activation.
 - Crash recovery and orphan artifact reconciliation.

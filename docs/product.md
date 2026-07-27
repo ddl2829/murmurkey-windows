@@ -2,11 +2,12 @@
 
 ## Product statement
 
-MurmurKey is a Windows-native voice input system for turning speech into useful
-text wherever a user can type. Its present implementation is a local
-push-to-talk tray utility. The broader product can include dictation, editing,
-transformation, reusable voice workflows, transcription, and accessible
-computer control if those directions are chosen explicitly.
+MurmurKey is a Windows-native dictation and voice-writing system for turning
+speech into useful text wherever a user can type. Its present implementation is
+a local push-to-talk tray utility. The broader product includes dictation,
+editing, transformation, reusable writing workflows, notes, and transcription.
+It does not aim to provide general Windows navigation or replace a full
+voice-control accessibility system.
 
 ## Product principles
 
@@ -76,17 +77,15 @@ Avoid a single “accuracy” number. Establish representative datasets and meas
 
 ## Decisions needed from the product owner
 
-1. Is MurmurKey dictation-focused, or should full Windows voice navigation and
-   command/control be a product goal?
-2. Is transcript history desirable? If so, should audio ever be retained, what
+1. Is transcript history desirable? If so, should audio ever be retained, what
    is the default retention, and is encryption required?
-3. May app/text-field context be read to improve formatting? What consent and
+2. May app/text-field context be read to improve formatting? What consent and
    per-application exclusions are required?
-4. Should local generative rewriting be built in, and what hardware/performance
+3. Should local generative rewriting be built in, and what hardware/performance
    requirements are acceptable?
-5. Is this an open-source personal utility, a distributable consumer product,
+4. Is this an open-source personal utility, a distributable consumer product,
    an enterprise-capable product, or some combination?
-6. Which Windows versions, CPU architectures, and minimum hardware are support
+5. Which Windows versions, CPU architectures, and minimum hardware are support
    targets?
-7. Which languages and professional domains require first-class quality
+6. Which languages and professional domains require first-class quality
    guarantees?

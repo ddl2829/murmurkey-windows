@@ -11,8 +11,8 @@ competitors or accept their privacy/design choices.
 | Superwhisper | Local and cloud models, modes, offline use, 100+ languages, translation, context-aware formatting, long recordings, diarization, file transcription, CLI/MCP, search/export/stats | Avoid coupling MurmurKey to one engine or short push-to-talk clips; define provider, file, automation, and history contracts. |
 | Aqua Voice | Windows cross-app dictation, automatic formatting, dictionary, custom instructions, history, languages, replacements | Profiles, formatting rules, vocabulary, replacements, and history are expected power-user capabilities. |
 | VoiceInk | Offline processing, direct cursor insertion, custom vocabulary, replacements, app/site modes | Local-first competition raises the bar for insertion reliability and per-application profiles without requiring cloud processing. |
-| Dragon Professional | Specialized vocabulary, transcription, playback, voice commands, macros, workflow automation | Professional and accessibility use require correction, spoken/written forms, commands, and automation—not accuracy alone. |
-| Windows Voice Typing / Voice Access | System-provided dictation, editing commands, broad Windows control, accessibility positioning | MurmurKey must clearly exceed built-in dictation and decide whether full voice control is in scope. |
+| Dragon Professional | Specialized vocabulary, transcription, playback, voice commands, macros, workflow automation | Professional voice writing requires correction, spoken/written forms, and bounded text automation—not accuracy alone. |
+| Windows Voice Typing / Voice Access | System-provided dictation, editing commands, broad Windows control, accessibility positioning | MurmurKey must clearly exceed built-in dictation while integrating cleanly alongside dedicated Windows voice-control tools. |
 
 ## Sources
 
@@ -42,7 +42,8 @@ These can coexist; the owner should decide which become product promises:
   browsers, remote desktops, and elevated applications.
 - An open recognition/provider pipeline rather than a locked model.
 - Developer-grade profiles, code dictation, CLI, local API, and automation.
-- Accessibility-grade correction and command/control.
+- Accessibility-conscious dictation and correction without claiming general
+  Windows voice control.
 - Transparent text transformations with raw/shaped revisions and no unexplained
   rewriting.
 - Portable, searchable, encrypted user-owned history and vocabulary.

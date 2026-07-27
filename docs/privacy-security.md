@@ -72,8 +72,8 @@ must not be conflated.
   block password/secure controls, and require confirmation when uncertain.
 - **Privilege boundaries:** do not inject into elevated processes silently;
   never solve this by broadly elevating MurmurKey.
-- **Voice command execution:** separate commands from dictation, show
-  destructive effects, permission privileged actions, and keep an audit trail.
+- **Writing command execution:** separate bounded editing/formatting commands
+  from dictated content, preview destructive text effects, and preserve undo.
 - **Secrets:** use Windows credential protection for API keys/tokens; never put
   them in settings, logs, snippets exports, or command lines.
 - **Local history:** encrypt sensitive content, define key recovery, and make

@@ -28,18 +28,17 @@ Known baseline limitations are catalogued in
 These decisions change architecture or user promises and should be answered
 before their dependent systems are finalized:
 
-1. Dictation product, full voice-control product, or both with distinct modes?
-2. History/recovery storage and audio retention defaults?
-3. Context-awareness permissions and per-app exclusions?
-4. Deterministic cleanup only, optional local generative transformations, or
+1. History/recovery storage and audio retention defaults?
+2. Context-awareness permissions and per-app exclusions?
+3. Deterministic cleanup only, optional local generative transformations, or
    both?
-5. Supported Windows versions, architectures, and minimum hardware?
-6. Distribution model: personal build, signed installer, store/package manager,
+4. Supported Windows versions, architectures, and minimum hardware?
+5. Distribution model: personal build, signed installer, store/package manager,
    commercial service, enterprise deployment, open source?
-7. Primary audiences, languages, domains, and accessibility commitments?
-8. Local diagnostics, crash reporting export, and transcript-safe logging
+6. Primary audiences, languages, domains, and accessibility commitments?
+7. Local diagnostics, crash reporting export, and transcript-safe logging
    policy?
-9. Extension surface: snippets only, macros, scripts, plugins, CLI/API?
+8. Extension surface: snippets only, writing macros, scripts, plugins, CLI/API?
 
 ## Capability workstreams
 
@@ -84,10 +83,11 @@ below expresses dependencies, not release priority.
   scratchpad, file/meeting transcription, exports, statistics, and sync if
   permitted.
 
-### Commands and automation
+### Writing commands and automation
 
-- Dictation/command mode separation, editing commands, deterministic macros,
-  Windows navigation if selected, CLI/local API, and extension trust model.
+- Dictation/writing-command separation, editing commands, deterministic text
+  macros, CLI/local API, and extension trust model. General Windows navigation
+  is not part of the product direction.
 
 ### Desktop product
 

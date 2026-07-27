@@ -23,6 +23,8 @@ release commitment or a statement that it is implemented.
 - **Planned**: a capability worth designing and building; no release assignment.
 - **Decision required**: product direction is needed before an accurate contract
   can be written.
+- **Not a product goal**: explicitly excluded by an owner decision rather than
+  deferred to a later release.
 
 ## Source-of-truth rules
 

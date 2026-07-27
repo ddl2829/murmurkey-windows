@@ -76,14 +76,14 @@ implementation is considered complete.
 | Export/API/CLI | Planned | Plain text, Markdown, JSON, captions, automation hooks, and stable schemas. |
 | Statistics | Planned | Words, duration, speed, latency, corrections, and local-only analytics controls. |
 
-## 6. Commands and automation
+## 6. Writing commands and automation
 
 | Capability | Status | Requirement outline |
 | --- | --- | --- |
-| Deterministic voice commands | Planned | Explicit command grammar separated from dictation to prevent accidental execution. |
-| Custom commands/macros | Planned | Text expansion, keyboard shortcuts, app launch, scripts, and multi-step actions with permission tiers. |
-| Windows navigation | Decision required | App switching, clicking, scrolling, window control, grids, and number overlays if full voice access is in scope. |
-| Plugin/extension model | Planned | Versioned capabilities, least privilege, signing/trust, discovery, and failure isolation. |
+| Deterministic writing commands | Planned | Explicit grammar for editing, formatting, insertion, snippets, and dictation control, separated from spoken content. |
+| Custom writing macros | Planned | Text expansion and bounded text-editing workflows with preview and undo. |
+| General Windows navigation | Not a product goal | MurmurKey does not provide app switching, clicking, scrolling, window control, grids, or number overlays. |
+| Plugin/extension model | Planned | Versioned writing/transcription capabilities, least privilege, signing/trust, discovery, and failure isolation. |
 | CLI and local API | Planned | Dictate, transcribe, query history, manage models/settings, and integrate with automation tools. |
 
 ## 7. Application experience
@@ -110,8 +110,8 @@ implementation is considered complete.
   and multi-monitor/DPI changes.
 - Shortcut capture must detect conflicts and provide alternatives for users who
   cannot hold multiple keys.
-- Voice-only operation requires a deliberate command/control design, not merely
-  dictation pasted into controls.
+- Voice-only Windows operation is not a MurmurKey goal. Dictation workflows must
+  still be accessible to keyboard, switch, and screen-reader users.
 - UI strings, layouts, casing, bidirectional text, locale formats, and model
   availability must be localization-ready.
 
