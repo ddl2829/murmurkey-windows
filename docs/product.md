@@ -22,12 +22,15 @@ These principles guide product decisions:
    stored, logged, transmitted, and deleted.
 4. **Voice input is reversible.** Cancel, undo, retry, recopy, and correction
    paths are first-class.
-5. **Feedback is immediate but unobtrusive.** Recording, processing, success,
+5. **Transcripts are recoverable; audio is ephemeral.** Local transcript
+   history is enabled by default. Audio exists only while required to process or
+   recover an active dictation and is never retained as history.
+6. **Feedback is immediate but unobtrusive.** Recording, processing, success,
    failure, and download states are distinguishable through accessible visual
    and optional audio feedback.
-6. **Power does not require mystery.** Automatic formatting, context use,
+7. **Power does not require mystery.** Automatic formatting, context use,
    replacements, and commands expose their inputs and effects.
-7. **Windows integration is reliable.** Text insertion, focus preservation,
+8. **Windows integration is reliable.** Text insertion, focus preservation,
    startup, updates, microphone changes, sleep/resume, and multiple displays are
    treated as core product behavior.
 
@@ -77,8 +80,8 @@ Avoid a single “accuracy” number. Establish representative datasets and meas
 
 ## Decisions needed from the product owner
 
-1. Is transcript history desirable? If so, should audio ever be retained, what
-   is the default retention, and is encryption required?
+1. What is the default transcript-history retention period, and is storage
+   encryption required?
 2. May app/text-field context be read to improve formatting? What consent and
    per-application exclusions are required?
 3. Should local generative rewriting be built in, and what hardware/performance

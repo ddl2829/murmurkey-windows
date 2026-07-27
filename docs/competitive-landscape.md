@@ -54,8 +54,8 @@ These can coexist; the owner should decide which become product promises:
   each supported hardware class?
 - Do users want verbatim text, automatic cleanup, or controllable levels?
 - Is direct insertion materially more trusted than clipboard paste?
-- Which recovery feature prevents the most re-speaking: history, retained audio,
-  automatic retry, or a visible last-dictation card?
+- Which transcript recovery feature prevents the most re-speaking: searchable
+  history, automatic retry, or a visible last-dictation card?
 - Are per-app profiles discovered automatically or explicitly selected?
 - Do power users prefer deterministic replacements/macros over generative edits?
 - Would users trust context awareness if it were local, inspectable, and

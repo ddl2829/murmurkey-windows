@@ -60,7 +60,7 @@ implementation is considered complete.
 | Focus preservation | Planned | Detect target control at capture start and avoid pasting into a changed or unsafe target. |
 | Paste verification | Planned | Detect insertion success without collecting unrelated text; offer copy/retry on failure. |
 | Undo last insertion | Planned | Reversible application-aware undo with a safe clipboard fallback. |
-| Recovery queue | Planned | Retain failed/interrupted text locally until copied, retried, saved, or deleted. |
+| Recovery queue | Planned | Retain failed/interrupted audio only until transcription can finish or the user discards it; retain recovered text in transcript history. |
 | Last dictation actions | Planned | Copy, retry transcription, reinsert, edit, report problem, and delete. |
 | Terminal/elevated app support | Planned | Define security boundaries and behavior across integrity levels and raw terminals. |
 
@@ -68,8 +68,8 @@ implementation is considered complete.
 
 | Capability | Status | Requirement outline |
 | --- | --- | --- |
-| Dictation history | Planned | Searchable transcript records with source app, status, and explicit retention controls. |
-| Optional audio retention | Decision required | Off by default unless chosen otherwise; encryption, duration, and deletion must be defined. |
+| Dictation history | Planned | Searchable local transcript records enabled by default, with source app, status, explicit retention controls, export, and deletion. |
+| Audio retention | Not a product goal | Audio is never retained as history; temporary audio survives only as long as active processing or recovery requires it. |
 | Scratchpad/voice notes | Planned | Dictate without a target field; organize, search, edit, copy, and export. |
 | File transcription | Planned | Audio/video import, queueing, progress, cancellation, formats, timestamps, and diarization. |
 | Meeting capture | Planned | Device/system audio policy, consent indicators, speaker handling, and exports. |

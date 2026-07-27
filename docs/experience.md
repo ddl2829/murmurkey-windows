@@ -7,12 +7,12 @@
 3. MurmurKey acknowledges activation within a defined latency.
 4. Recording feedback identifies the selected microphone and input level.
 5. User completes, cancels, pauses, or is interrupted.
-6. MurmurKey preserves the captured audio until transcription has either
-   succeeded or entered a recoverable failure state.
+6. MurmurKey preserves captured audio only until transcription succeeds, the
+   user discards it, or a recoverable failure is resolved.
 7. Recognition and optional shaping produce inspectable text.
 8. MurmurKey inserts text into the intended target or offers copy/retry/edit.
-9. The result remains undoable/recoverable according to the selected retention
-   policy.
+9. The transcript is added to local history and remains undoable/recoverable
+   according to the selected transcript-retention policy. Audio is deleted.
 
 ## Required observable states
 
@@ -56,8 +56,8 @@ Proposed sections:
 - **Formatting:** verbatim/cleanup level, punctuation, replacements, snippets.
 - **Insertion:** target tracking, clipboard restoration, trailing whitespace,
   per-app exclusions.
-- **History and storage:** transcript/audio retention, encryption, export,
-  auto-delete.
+- **History and storage:** transcript retention, encryption, export,
+  auto-delete, and temporary-audio recovery/deletion.
 - **Privacy:** local/cloud processing, context access, telemetry, redaction.
 - **Accessibility:** visual/audio feedback, overlay, contrast, timing.
 - **Advanced:** runtime paths, arguments, threads, diagnostics.

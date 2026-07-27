@@ -48,8 +48,8 @@ Current strengths:
    transforms, provenance, and reversible output.
 4. **Target and insertion service:** target capture, focus validation, direct
    insertion adapters, clipboard fallback, verification, and undo.
-5. **History/recovery store:** transactional records and explicit transcript/
-   audio retention.
+5. **History/recovery store:** transactional transcript records plus strictly
+   temporary audio ownership for active recovery.
 6. **Writing command engine:** separate bounded editing, formatting, snippet,
    and dictation-control commands from free dictation.
 7. **Settings/migration service:** versioned schema, atomic writes, validation,
@@ -68,16 +68,17 @@ If history or recovery is selected, define records such as:
 
 - `DictationSession`: identifier, timestamps, state, activation/profile,
   microphone, target app/control classification, language, engine/model.
-- `AudioArtifact`: path/blob reference, format, duration, checksum, retention
-  deadline, encryption state.
+- `AudioArtifact`: temporary path, format, duration, checksum, active recovery
+  state, and mandatory deletion deadline; never a history record.
 - `TranscriptRevision`: raw recognition, deterministic transforms, optional AI
   result, user correction, timestamps, provider provenance.
 - `InsertionAttempt`: target, method, result, verification, error, undo state.
 - `VocabularyEntry`: spoken form, written form, language, scope, source.
 - `Profile`: activation, audio, recognition, formatting, insertion, app match.
 
-Do not persist surrounding target text, screenshots, audio, or transcripts
-without a separately documented purpose and consent.
+Do not persist surrounding target text or screenshots without a separately
+documented purpose and consent. Persist transcripts according to the history
+policy. Never promote temporary audio into durable history.
 
 ## Technical decisions requiring records
 

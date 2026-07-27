@@ -29,6 +29,18 @@ path so an air-gapped machine can be provisioned from verified files. Product
 features must not quietly introduce remote inference, remote telemetry, cloud
 sync, hosted account requirements, or third-party API keys.
 
+## Transcript and audio storage decision
+
+Local transcript history is enabled by default. Users must be able to search,
+export, selectively delete, clear, and configure retention for that history.
+The default retention duration and encryption design remain to be decided.
+
+Audio is never retained as history. A temporary audio file may exist only while
+recording, transcribing, or recovering an interrupted/failed transcription. It
+must be deleted immediately after successful transcription or explicit discard,
+and crash recovery must reconcile and delete abandoned files after their
+recovery window.
+
 ## Immediate documentation/implementation concern
 
 Raw transcript logging conflicts with a strong privacy posture. Before broader
@@ -87,9 +99,7 @@ must not be conflated.
 
 - Is target-app context permitted? Accessibility text, selected text, and screen
   capture need separate controls.
-- Is transcript or audio history enabled by default?
-- What retention presets are acceptable: never, session, 24 hours, custom, or
-  indefinite?
+- What transcript-retention default and presets are acceptable?
 - Is Windows DPAPI sufficient, or is a portable/exportable encrypted store
   required?
 - Are enterprise controls, auditability, HIPAA/BAA, or regulated deployments

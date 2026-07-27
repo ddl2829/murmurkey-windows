@@ -28,7 +28,7 @@ Known baseline limitations are catalogued in
 These decisions change architecture or user promises and should be answered
 before their dependent systems are finalized:
 
-1. History/recovery storage and audio retention defaults?
+1. Transcript-history retention default and encryption requirements?
 2. Context-awareness permissions and per-app exclusions?
 3. Deterministic cleanup only, optional local generative transformations, or
    both?
@@ -79,9 +79,9 @@ below expresses dependencies, not release priority.
 
 ### History, notes, and transcription
 
-- Storage/encryption/retention, transcript revisions, optional audio, search,
-  scratchpad, file/meeting transcription, exports, statistics, and sync if
-  permitted.
+- Storage/encryption/retention, transcript revisions, strictly temporary
+  recovery audio, search, scratchpad, file/meeting transcription, exports, and
+  statistics.
 
 ### Writing commands and automation
 
