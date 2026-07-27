@@ -16,6 +16,19 @@ Verified against the current code:
 - There is no account, telemetry, cloud transcription, transcript database, or
   deliberate audio history in the current implementation.
 
+## Local/offline product invariant
+
+MurmurKey must remain fully functional without an account, cloud inference, or
+network connectivity. Audio, transcripts, target context, transformations,
+vocabulary, history, diagnostics, and analytics remain on the user's device.
+
+Network access may be used only for an explicit user-initiated acquisition
+workflow such as downloading an application update, recognition runtime, or
+model. Every downloadable artifact also needs a documented offline installation
+path so an air-gapped machine can be provisioned from verified files. Product
+features must not quietly introduce remote inference, remote telemetry, cloud
+sync, hosted account requirements, or third-party API keys.
+
 ## Immediate documentation/implementation concern
 
 Raw transcript logging conflicts with a strong privacy posture. Before broader
@@ -72,8 +85,6 @@ must not be conflated.
 
 ## Security and privacy decisions needed
 
-- Must MurmurKey remain fully functional offline?
-- Are cloud providers permitted, and who supplies credentials?
 - Is target-app context permitted? Accessibility text, selected text, and screen
   capture need separate controls.
 - Is transcript or audio history enabled by default?
@@ -83,5 +94,4 @@ must not be conflated.
   required?
 - Are enterprise controls, auditability, HIPAA/BAA, or regulated deployments
   intended?
-- Is anonymous product telemetry acceptable, and what exact events may it
-  contain?
+- Which aggregate statistics may be computed and retained locally?

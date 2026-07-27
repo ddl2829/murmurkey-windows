@@ -10,20 +10,23 @@ computer control if those directions are chosen explicitly.
 
 ## Product principles
 
-These are proposed principles and require owner confirmation:
+These principles guide product decisions:
 
-1. **The user's words are durable.** A failed paste, interrupted process, or
+1. **Local and offline is a product invariant.** Dictation, recognition,
+   transformation, context processing, storage, diagnostics, and normal use
+   happen on the user's device without a network service or account.
+2. **The user's words are durable.** A failed paste, interrupted process, or
    shutdown must not silently destroy recoverable dictation.
-2. **Privacy behavior is legible.** Users can tell what is recorded, processed,
+3. **Privacy behavior is legible.** Users can tell what is recorded, processed,
    stored, logged, transmitted, and deleted.
-3. **Voice input is reversible.** Cancel, undo, retry, recopy, and correction
+4. **Voice input is reversible.** Cancel, undo, retry, recopy, and correction
    paths are first-class.
-4. **Feedback is immediate but unobtrusive.** Recording, processing, success,
+5. **Feedback is immediate but unobtrusive.** Recording, processing, success,
    failure, and download states are distinguishable through accessible visual
    and optional audio feedback.
-5. **Power does not require mystery.** Automatic formatting, context use,
+6. **Power does not require mystery.** Automatic formatting, context use,
    replacements, and commands expose their inputs and effects.
-6. **Windows integration is reliable.** Text insertion, focus preservation,
+7. **Windows integration is reliable.** Text insertion, focus preservation,
    startup, updates, microphone changes, sleep/resume, and multiple displays are
    treated as core product behavior.
 
@@ -73,19 +76,17 @@ Avoid a single “accuracy” number. Establish representative datasets and meas
 
 ## Decisions needed from the product owner
 
-1. Is offline/local processing a permanent promise, a default, or one selectable
-   backend among local and cloud options?
-2. Is MurmurKey dictation-focused, or should full Windows voice navigation and
+1. Is MurmurKey dictation-focused, or should full Windows voice navigation and
    command/control be a product goal?
-3. Is transcript history desirable? If so, should audio ever be retained, what
+2. Is transcript history desirable? If so, should audio ever be retained, what
    is the default retention, and is encryption required?
-4. May app/text-field context be read to improve formatting? What consent and
+3. May app/text-field context be read to improve formatting? What consent and
    per-application exclusions are required?
-5. Should generative rewriting be built in? If yes, may it use cloud providers,
-   user-supplied API keys, local models, or all of these?
-6. Is this an open-source personal utility, a distributable consumer product,
+4. Should local generative rewriting be built in, and what hardware/performance
+   requirements are acceptable?
+5. Is this an open-source personal utility, a distributable consumer product,
    an enterprise-capable product, or some combination?
-7. Which Windows versions, CPU architectures, and minimum hardware are support
+6. Which Windows versions, CPU architectures, and minimum hardware are support
    targets?
-8. Which languages and professional domains require first-class quality
+7. Which languages and professional domains require first-class quality
    guarantees?

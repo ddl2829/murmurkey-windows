@@ -25,7 +25,7 @@ implementation is considered complete.
 | --- | --- | --- |
 | Local `whisper.cpp` transcription | Implemented | Managed Windows runtime and selectable Whisper models. |
 | Model management | Partial | Automatic download exists; progress, size, checksum/signature verification, uninstall, disk planning, and compatibility reporting are absent. |
-| Multiple recognition engines | Planned | Provider interface for local and optional cloud engines with explicit data handling. |
+| Multiple recognition engines | Planned | Provider interface for interchangeable local engines with capability and hardware metadata. |
 | Streaming transcription | Planned | Incremental preview with a clear distinction between provisional and committed text. |
 | Language selection | Partial | Multilingual model names exist, but language selection/detection and quality contracts do not. |
 | Translation | Planned | Source/target language controls and preservation requirements. |
@@ -47,7 +47,7 @@ implementation is considered complete.
 | Snippets/templates | Planned | Voice-triggered reusable text, variables, dates, clipboard values, and safe secrets handling. |
 | Styles/profiles | Planned | Per-app or manually selected tone, cleanup, language, model, and formatting settings. |
 | Voice edit commands | Planned | Select, delete, replace, undo, redo, and transform dictated or existing text. |
-| AI transformations | Decision required | Summarize, rewrite, structure, and translate with provider/privacy contracts and semantic-preservation controls. |
+| Local AI transformations | Decision required | Summarize, rewrite, structure, and translate entirely on-device with model, hardware, provenance, and semantic-preservation controls. |
 | Code-aware dictation | Planned | Symbols, casing, indentation, identifiers, code vocabulary, and editor-specific insertion. |
 
 ## 4. Text delivery and recovery

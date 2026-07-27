@@ -28,17 +28,18 @@ Known baseline limitations are catalogued in
 These decisions change architecture or user promises and should be answered
 before their dependent systems are finalized:
 
-1. Local-only, local-first with optional cloud, or provider-neutral?
-2. Dictation product, full voice-control product, or both with distinct modes?
-3. History/recovery storage and audio retention defaults?
-4. Context-awareness permissions and per-app exclusions?
-5. Deterministic cleanup only, optional generative transformations, or both?
-6. Supported Windows versions, architectures, and minimum hardware?
-7. Distribution model: personal build, signed installer, store/package manager,
+1. Dictation product, full voice-control product, or both with distinct modes?
+2. History/recovery storage and audio retention defaults?
+3. Context-awareness permissions and per-app exclusions?
+4. Deterministic cleanup only, optional local generative transformations, or
+   both?
+5. Supported Windows versions, architectures, and minimum hardware?
+6. Distribution model: personal build, signed installer, store/package manager,
    commercial service, enterprise deployment, open source?
-8. Primary audiences, languages, domains, and accessibility commitments?
-9. Telemetry/crash reporting and transcript-safe diagnostics policy?
-10. Extension surface: snippets only, macros, scripts, plugins, CLI/API?
+7. Primary audiences, languages, domains, and accessibility commitments?
+8. Local diagnostics, crash reporting export, and transcript-safe logging
+   policy?
+9. Extension surface: snippets only, macros, scripts, plugins, CLI/API?
 
 ## Capability workstreams
 
@@ -61,7 +62,7 @@ below expresses dependencies, not release priority.
 
 ### Recognition platform
 
-- Recognition-provider contract, model manifest/integrity, progress, language,
+- Local recognition-engine contract, model manifest/integrity, progress, language,
   translation, streaming, diarization, timestamps, hardware acceleration, and
   performance benchmarks.
 

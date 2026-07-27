@@ -34,7 +34,8 @@ competitors or accept their privacy/design choices.
 
 These can coexist; the owner should decide which become product promises:
 
-- Auditable local-first behavior with no account and user-owned models/data.
+- Auditable fully local/offline behavior with no account and user-owned
+  models/data.
 - Windows-native reliability and low overhead rather than a web-shaped desktop
   shell.
 - Exceptional target-aware insertion and recovery across terminals, editors,
@@ -48,7 +49,8 @@ These can coexist; the owner should decide which become product promises:
 
 ## Competitive questions to test with users
 
-- Is offline privacy more valuable than streaming latency or top cloud accuracy?
+- Which local engine/model combinations meet latency and accuracy targets on
+  each supported hardware class?
 - Do users want verbatim text, automatic cleanup, or controllable levels?
 - Is direct insertion materially more trusted than clipboard paste?
 - Which recovery feature prevents the most re-speaking: history, retained audio,

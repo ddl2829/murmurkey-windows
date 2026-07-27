@@ -41,7 +41,7 @@ Current strengths:
 
 1. **Capture service:** device enumeration, session control, levels, VAD, and
    audio artifact ownership.
-2. **Recognition provider:** local/cloud engines, streaming/batch results,
+2. **Recognition provider:** interchangeable local engines, streaming/batch results,
    language/model capabilities, progress, cancellation, and cost/privacy
    metadata.
 3. **Text shaping pipeline:** ordered deterministic transforms, optional AI
@@ -82,7 +82,7 @@ without a separately documented purpose and consent.
 ## Technical decisions requiring records
 
 - Storage engine and encryption/key management for history.
-- Local-only versus pluggable cloud recognition.
+- Local recognition engine interface and hardware-acceleration strategy.
 - UI Automation/direct insertion versus clipboard fallback ordering.
 - Streaming recognition architecture and provisional text correction.
 - Plugin or scripting trust model.
