@@ -1,0 +1,108 @@
+# Architecture
+
+## Current implementation
+
+MurmurKey is a .NET 8 Windows Forms tray application targeting `win-x64`.
+
+```text
+Global keyboard hook
+        |
+        v
+TrayAppContext --> RecordingSession (NAudio) --> temporary WAV
+        |                                      |
+        |                                      v
+        +--> runtime/model download --> whisper-cli child process
+                                               |
+                                               v
+                                      transcript filtering
+                                               |
+                                               v
+                                 clipboard + simulated Ctrl+V
+```
+
+Current durable locations:
+
+- Settings: `%LocalAppData%\MurmurKey\settings.json`
+- Logs: `%LocalAppData%\MurmurKey\Logs`
+- Models: `%LocalAppData%\MurmurKey\Models`
+- Runtime: `%LocalAppData%\MurmurKey\Runtime`
+- Makefile installation: `%LocalAppData%\MurmurKey\App`
+
+Current strengths:
+
+- Local recognition with no account or server dependency.
+- Application-lifetime cancellation is threaded through downloads,
+  transcription, delayed activation, insertion, and shutdown.
+- Cancelled transcription terminates the process tree.
+- Partial model/runtime/transcript/audio artifacts have cleanup paths.
+- A failed serialized operation releases its gate for later dictation.
+
+## Boundaries to introduce before capability growth
+
+1. **Capture service:** device enumeration, session control, levels, VAD, and
+   audio artifact ownership.
+2. **Recognition provider:** local/cloud engines, streaming/batch results,
+   language/model capabilities, progress, cancellation, and cost/privacy
+   metadata.
+3. **Text shaping pipeline:** ordered deterministic transforms, optional AI
+   transforms, provenance, and reversible output.
+4. **Target and insertion service:** target capture, focus validation, direct
+   insertion adapters, clipboard fallback, verification, and undo.
+5. **History/recovery store:** transactional records and explicit transcript/
+   audio retention.
+6. **Command engine:** separate deterministic command recognition from free
+   dictation and isolate privileged actions.
+7. **Settings/migration service:** versioned schema, atomic writes, validation,
+   secrets, import/export, and policy.
+8. **Update/model manager:** signed metadata, hashes, progress, disk planning,
+   rollback, and garbage collection.
+9. **Diagnostics:** structured redacted events, support bundle, performance
+   measurements, and opt-in telemetry.
+
+These are capability boundaries, not a request to create one-use abstractions.
+Introduce each boundary with the first end-to-end workflow that needs it.
+
+## Data model outline
+
+If history or recovery is selected, define records such as:
+
+- `DictationSession`: identifier, timestamps, state, activation/profile,
+  microphone, target app/control classification, language, engine/model.
+- `AudioArtifact`: path/blob reference, format, duration, checksum, retention
+  deadline, encryption state.
+- `TranscriptRevision`: raw recognition, deterministic transforms, optional AI
+  result, user correction, timestamps, provider provenance.
+- `InsertionAttempt`: target, method, result, verification, error, undo state.
+- `VocabularyEntry`: spoken form, written form, language, scope, source.
+- `Profile`: activation, audio, recognition, formatting, insertion, app match.
+
+Do not persist surrounding target text, screenshots, audio, or transcripts
+without a separately documented purpose and consent.
+
+## Technical decisions requiring records
+
+- Storage engine and encryption/key management for history.
+- Local-only versus pluggable cloud recognition.
+- UI Automation/direct insertion versus clipboard fallback ordering.
+- Streaming recognition architecture and provisional text correction.
+- Plugin or scripting trust model.
+- Model manifest source, integrity verification, licensing, and update policy.
+- Single-instance and inter-process activation.
+- Crash recovery and orphan artifact reconciliation.
+- Code signing, installer format, update framework, and rollback.
+- Supported Windows versions, architectures, and hardware acceleration.
+
+## Verification strategy
+
+- Unit tests for parsing, filtering, transforms, state transitions, retention,
+  migrations, and security boundaries.
+- Contract tests for recognition providers and insertion adapters.
+- Process tests for cancellation, descendants, output draining, and cleanup.
+- Windows integration tests across common control types and integrity levels.
+- Hardware/device tests for microphone changes, sleep/resume, Bluetooth, and
+  exclusive-mode conflicts.
+- Accessibility automation plus manual screen-reader and high-contrast passes.
+- Golden speech datasets segmented by language, accent, noise, domain, and
+  correction style.
+- Soak and fault-injection tests for repeated dictation, downloads, disk-full,
+  network loss, process crashes, and shutdown at each state.

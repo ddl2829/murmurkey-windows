@@ -1,0 +1,59 @@
+# Competitive Landscape
+
+Reviewed July 27, 2026. This is a feature signal, not an instruction to copy
+competitors or accept their privacy/design choices.
+
+## Capability signals
+
+| Product | Notable documented capabilities | Planning implication |
+| --- | --- | --- |
+| Wispr Flow | Cross-app dictation, transcript history, dictionary, snippets, styles, scratchpad, context awareness, voice editing, retry/copy recovery, storage/training controls | Plan history, recoverability, vocabulary, reusable text, context consent, and independent privacy controls as coherent systems. |
+| Superwhisper | Local and cloud models, modes, offline use, 100+ languages, translation, context-aware formatting, long recordings, diarization, file transcription, CLI/MCP, search/export/stats | Avoid coupling MurmurKey to one engine or short push-to-talk clips; define provider, file, automation, and history contracts. |
+| Aqua Voice | Windows cross-app dictation, automatic formatting, dictionary, custom instructions, history, languages, replacements | Profiles, formatting rules, vocabulary, replacements, and history are expected power-user capabilities. |
+| VoiceInk | Offline processing, direct cursor insertion, custom vocabulary, replacements, app/site modes | Local-first competition raises the bar for insertion reliability and per-application profiles without requiring cloud processing. |
+| Dragon Professional | Specialized vocabulary, transcription, playback, voice commands, macros, workflow automation | Professional and accessibility use require correction, spoken/written forms, commands, and automation—not accuracy alone. |
+| Windows Voice Typing / Voice Access | System-provided dictation, editing commands, broad Windows control, accessibility positioning | MurmurKey must clearly exceed built-in dictation and decide whether full voice control is in scope. |
+
+## Sources
+
+- [Wispr Flow product overview](https://docs.wisprflow.ai/articles/2772472373-what-is-flow)
+- [Wispr Flow desktop and mobile navigation](https://docs.wisprflow.ai/articles/5096240724-navigating-the-wispr-flow-app-desktop-ios-and-android)
+- [Wispr Flow data controls](https://wisprflow.ai/data-controls)
+- [Superwhisper voice-to-text modes](https://superwhisper.com/docs/modes/voice)
+- [Superwhisper transcription](https://superwhisper.com/transcribe)
+- [Superwhisper CLI and MCP](https://superwhisper.com/blog/cli-mcp)
+- [Aqua Voice Windows](https://aquavoice.com/windows)
+- [Aqua Voice user guide](https://aquavoice.com/guide)
+- [VoiceInk offline dictation](https://www.voice-ink.com/)
+- [VoiceInk feature overview](https://tryvoiceink.com/features)
+- [Dragon Professional v16 data sheet](https://dragon.nuance.com/shared/data-sheets/ds-dragon-professional-v16-en-us.pdf)
+- [Microsoft Windows voice typing](https://support.microsoft.com/en-US/accessibility/windows/use-voice-typing-to-talk-instead-of-type-on-your-pc)
+- [Microsoft Windows Voice Access](https://support.microsoft.com/en-us/accessibility/windows/voice-access/use-voice-access-to-control-your-pc-author-text-with-your-voice)
+
+## Differentiation directions to decide
+
+These can coexist; the owner should decide which become product promises:
+
+- Auditable local-first behavior with no account and user-owned models/data.
+- Windows-native reliability and low overhead rather than a web-shaped desktop
+  shell.
+- Exceptional target-aware insertion and recovery across terminals, editors,
+  browsers, remote desktops, and elevated applications.
+- An open recognition/provider pipeline rather than a locked model.
+- Developer-grade profiles, code dictation, CLI, local API, and automation.
+- Accessibility-grade correction and command/control.
+- Transparent text transformations with raw/shaped revisions and no unexplained
+  rewriting.
+- Portable, searchable, encrypted user-owned history and vocabulary.
+
+## Competitive questions to test with users
+
+- Is offline privacy more valuable than streaming latency or top cloud accuracy?
+- Do users want verbatim text, automatic cleanup, or controllable levels?
+- Is direct insertion materially more trusted than clipboard paste?
+- Which recovery feature prevents the most re-speaking: history, retained audio,
+  automatic retry, or a visible last-dictation card?
+- Are per-app profiles discovered automatically or explicitly selected?
+- Do power users prefer deterministic replacements/macros over generative edits?
+- Would users trust context awareness if it were local, inspectable, and
+  disabled per application?

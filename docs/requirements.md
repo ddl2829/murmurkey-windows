@@ -1,0 +1,128 @@
+# Capability Requirements
+
+This is a comprehensive inventory, not a prioritized release list. Each
+capability needs an owner decision, design, acceptance criteria, and tests before
+implementation is considered complete.
+
+## 1. Capture and activation
+
+| Capability | Status | Requirement outline |
+| --- | --- | --- |
+| Global push-to-talk | Implemented | Configurable key or modified key gesture; recording starts after a 100 ms hold. |
+| Tap-to-toggle dictation | Planned | Start/stop without holding a key; unambiguous cancel and timeout behavior. |
+| Separate cancel shortcut | Planned | Discard or preserve the current audio according to an explicit recovery policy. |
+| Multiple shortcuts/modes | Planned | Bind different gestures to dictation profiles, commands, notes, or languages. |
+| Microphone selection | Planned | Enumerate devices, test input, remember selection, and recover from device removal. |
+| Input level and waveform | Planned | Accessible live feedback for silence, clipping, and wrong-device diagnosis. |
+| Voice activity detection | Planned | Trim silence and optionally start/stop hands-free without losing intentional pauses. |
+| Long-form recording | Planned | No arbitrary short-utterance assumption; pause/resume, duration, and interruption recovery. |
+| Audio format configuration | Partial | Sample rate and channels are configurable; compatibility guidance and validation are absent. |
+| Wake phrase | Planned | Optional local activation with false-positive, privacy, and battery targets. |
+
+## 2. Speech recognition
+
+| Capability | Status | Requirement outline |
+| --- | --- | --- |
+| Local `whisper.cpp` transcription | Implemented | Managed Windows runtime and selectable Whisper models. |
+| Model management | Partial | Automatic download exists; progress, size, checksum/signature verification, uninstall, disk planning, and compatibility reporting are absent. |
+| Multiple recognition engines | Planned | Provider interface for local and optional cloud engines with explicit data handling. |
+| Streaming transcription | Planned | Incremental preview with a clear distinction between provisional and committed text. |
+| Language selection | Partial | Multilingual model names exist, but language selection/detection and quality contracts do not. |
+| Translation | Planned | Source/target language controls and preservation requirements. |
+| Speaker separation | Planned | File/meeting workflows with diarization and speaker correction. |
+| Timestamps | Planned | Segment/word timestamps for history, exports, captions, and media transcription. |
+| Specialized vocabulary | Planned | Personal dictionary, spoken/written forms, phrase biasing, and import/export. |
+| Personal adaptation | Planned | Learn from explicit corrections with opt-in storage and reset/export controls. |
+
+## 3. Text shaping and voice editing
+
+| Capability | Status | Requirement outline |
+| --- | --- | --- |
+| Silence/marker suppression | Implemented | Marker-only bracketed or parenthesized lines are not pasted. |
+| Whitespace normalization | Implemented | Transcript lines are flattened into a single normalized line. |
+| Punctuation and paragraph policy | Decision required | Define verbatim versus cleaned text, spoken punctuation, paragraph commands, and formatting preservation. |
+| Self-correction handling | Planned | Support phrases such as “scratch that” without deleting legitimate content. |
+| Profanity policy | Planned | User-controlled filtering; never silently alter content without a documented setting. |
+| Replacements | Planned | Deterministic word/phrase substitutions with preview, ordering, and escaping rules. |
+| Snippets/templates | Planned | Voice-triggered reusable text, variables, dates, clipboard values, and safe secrets handling. |
+| Styles/profiles | Planned | Per-app or manually selected tone, cleanup, language, model, and formatting settings. |
+| Voice edit commands | Planned | Select, delete, replace, undo, redo, and transform dictated or existing text. |
+| AI transformations | Decision required | Summarize, rewrite, structure, and translate with provider/privacy contracts and semantic-preservation controls. |
+| Code-aware dictation | Planned | Symbols, casing, indentation, identifiers, code vocabulary, and editor-specific insertion. |
+
+## 4. Text delivery and recovery
+
+| Capability | Status | Requirement outline |
+| --- | --- | --- |
+| Clipboard plus simulated paste | Implemented | Overwrites clipboard, sends `Ctrl+V`, then sends a space. |
+| Reliable direct insertion | Planned | Prefer UI Automation, accessibility APIs, or target-specific adapters where supported. |
+| Clipboard restoration | Planned | Preserve user clipboard formats and restore safely after confirmed insertion. |
+| Focus preservation | Planned | Detect target control at capture start and avoid pasting into a changed or unsafe target. |
+| Paste verification | Planned | Detect insertion success without collecting unrelated text; offer copy/retry on failure. |
+| Undo last insertion | Planned | Reversible application-aware undo with a safe clipboard fallback. |
+| Recovery queue | Planned | Retain failed/interrupted text locally until copied, retried, saved, or deleted. |
+| Last dictation actions | Planned | Copy, retry transcription, reinsert, edit, report problem, and delete. |
+| Terminal/elevated app support | Planned | Define security boundaries and behavior across integrity levels and raw terminals. |
+
+## 5. History, notes, and files
+
+| Capability | Status | Requirement outline |
+| --- | --- | --- |
+| Dictation history | Planned | Searchable transcript records with source app, status, and explicit retention controls. |
+| Optional audio retention | Decision required | Off by default unless chosen otherwise; encryption, duration, and deletion must be defined. |
+| Scratchpad/voice notes | Planned | Dictate without a target field; organize, search, edit, copy, and export. |
+| File transcription | Planned | Audio/video import, queueing, progress, cancellation, formats, timestamps, and diarization. |
+| Meeting capture | Planned | Device/system audio policy, consent indicators, speaker handling, and exports. |
+| Export/API/CLI | Planned | Plain text, Markdown, JSON, captions, automation hooks, and stable schemas. |
+| Statistics | Planned | Words, duration, speed, latency, corrections, and local-only analytics controls. |
+
+## 6. Commands and automation
+
+| Capability | Status | Requirement outline |
+| --- | --- | --- |
+| Deterministic voice commands | Planned | Explicit command grammar separated from dictation to prevent accidental execution. |
+| Custom commands/macros | Planned | Text expansion, keyboard shortcuts, app launch, scripts, and multi-step actions with permission tiers. |
+| Windows navigation | Decision required | App switching, clicking, scrolling, window control, grids, and number overlays if full voice access is in scope. |
+| Plugin/extension model | Planned | Versioned capabilities, least privilege, signing/trust, discovery, and failure isolation. |
+| CLI and local API | Planned | Dictate, transcribe, query history, manage models/settings, and integrate with automation tools. |
+
+## 7. Application experience
+
+| Capability | Status | Requirement outline |
+| --- | --- | --- |
+| Tray application | Implemented | Settings, config file, logs folder, and exit actions. |
+| First-run onboarding | Planned | Microphone permission/test, model choice/size, shortcut practice, privacy summary, and successful trial dictation. |
+| Recording overlay | Planned | Optional movable/minimal UI with state, waveform, cancel, elapsed time, and accessible text. |
+| Download manager | Planned | Progress, pause/cancel/retry, disk requirements, checksums, and actionable errors. |
+| Start at login | Planned | User-controlled, observable, and resilient startup registration. |
+| Notifications/sounds | Partial | Start cue and balloons exist; independent sound/visual controls and completion/cancel cues are absent. |
+| Updates | Planned | Signed releases, update channel, release notes, rollback, and offline/manual installation. |
+| Diagnostics/support bundle | Planned | Redacted logs, versions, devices, model metadata, opt-in export, and no transcript leakage by default. |
+| Settings import/export/reset | Planned | Versioned schema, migration, backup, validation, and selective reset. |
+
+## 8. Accessibility and internationalization
+
+- All controls must be keyboard accessible with visible focus and usable names.
+- Screen readers must announce recording, processing, completion, failure, and
+  cancellation without relying on transient balloons.
+- Audio cues need visual alternatives; visual cues need nonvisual alternatives.
+- Support high contrast, text scaling, reduced motion, color-independent state,
+  and multi-monitor/DPI changes.
+- Shortcut capture must detect conflicts and provide alternatives for users who
+  cannot hold multiple keys.
+- Voice-only operation requires a deliberate command/control design, not merely
+  dictation pasted into controls.
+- UI strings, layouts, casing, bidirectional text, locale formats, and model
+  availability must be localization-ready.
+
+## 9. Reliability and lifecycle
+
+- Every active stage is cancellable and shutdown waits for owned work.
+- Child processes and temporary files are cleaned after success, failure,
+  cancellation, crash recovery, and update.
+- Device loss, sleep/resume, session lock, network loss, disk-full, denied
+  permissions, corrupt models, and target-app exit have defined outcomes.
+- A failed operation must not poison later dictation.
+- Single-instance behavior and concurrent invocation policy must be defined.
+- Settings writes and history storage must be atomic and migration-safe.
+- Recovery artifacts must be discoverable and governed by retention policy.

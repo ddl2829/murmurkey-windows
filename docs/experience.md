@@ -1,0 +1,79 @@
+# Experience and State Model
+
+## Core dictation journey
+
+1. User focuses a target text control.
+2. User activates a configured gesture or control.
+3. MurmurKey acknowledges activation within a defined latency.
+4. Recording feedback identifies the selected microphone and input level.
+5. User completes, cancels, pauses, or is interrupted.
+6. MurmurKey preserves the captured audio until transcription has either
+   succeeded or entered a recoverable failure state.
+7. Recognition and optional shaping produce inspectable text.
+8. MurmurKey inserts text into the intended target or offers copy/retry/edit.
+9. The result remains undoable/recoverable according to the selected retention
+   policy.
+
+## Required observable states
+
+| State | Required user information and actions |
+| --- | --- |
+| Ready | Active shortcut/profile, microphone availability, model readiness |
+| Preparing assets | Asset name, size, progress, disk destination, cancel/retry |
+| Armed delay | Activation acknowledged; release cancels without recording |
+| Recording | Microphone, level, elapsed time, pause/finish/cancel |
+| Processing | Stage and progress where measurable; cancellation remains available |
+| Inserting | Intended target; safe fallback if focus changed |
+| Success | Subtle confirmation; undo/copy available |
+| No speech | Clear non-error outcome; retry and microphone diagnosis |
+| Recoverable failure | Preserve audio/text; retry, copy/save, diagnostics |
+| Blocking failure | Explain missing permission/device/disk/runtime and direct remediation |
+| Shutting down | Stop capture, cancel work, preserve recoverable data, then exit |
+
+## Current behavior that needs a product decision
+
+- A quick press under 100 ms is ignored silently except for logs.
+- New dictations are ignored while asset download or transcription is active.
+- The clipboard is replaced and not restored.
+- A simulated paste and trailing space are sent to whichever app is focused at
+  insertion time.
+- Transcripts, including accepted text, are written to plaintext diagnostic
+  logs.
+- No user-facing history or recovery record exists after a failed insertion.
+- All recognized lines are flattened into one line.
+
+Each behavior may be intentional, configurable, or replaced, but it should not
+remain an undocumented accident.
+
+## Settings information architecture
+
+Proposed sections:
+
+- **General:** launch at login, update channel, language/UI preferences.
+- **Activation:** push-to-talk, toggle, cancel, profiles, conflict detection.
+- **Audio:** device, test/level, channel/rate defaults, cue volume.
+- **Recognition:** backend, model, language, translation, vocabulary.
+- **Formatting:** verbatim/cleanup level, punctuation, replacements, snippets.
+- **Insertion:** target tracking, clipboard restoration, trailing whitespace,
+  per-app exclusions.
+- **History and storage:** transcript/audio retention, encryption, export,
+  auto-delete.
+- **Privacy:** local/cloud processing, context access, telemetry, redaction.
+- **Accessibility:** visual/audio feedback, overlay, contrast, timing.
+- **Advanced:** runtime paths, arguments, threads, diagnostics.
+
+Advanced engine paths and raw CLI templates should not dominate the default
+settings experience, but must remain available for expert control.
+
+## Failure contracts to specify
+
+- What happens to audio when transcription fails?
+- How many automatic retries occur, and which failures are retryable?
+- What happens if focus changes before insertion?
+- How does a user recover text after paste fails or the target rejects input?
+- What happens when the selected microphone disappears mid-recording?
+- What happens when disk space runs out during model download or recording?
+- How are corrupt/incompatible models detected and repaired?
+- Can the user exit immediately, or does “Exit” wait while showing shutdown
+  progress and a force-exit option?
+- How are interrupted dictations recovered after a process or system crash?

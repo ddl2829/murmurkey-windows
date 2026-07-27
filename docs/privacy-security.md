@@ -1,0 +1,87 @@
+# Privacy and Security
+
+## Current data behavior
+
+Verified against the current code:
+
+- Microphone audio is written to a WAV file in the Windows temporary directory.
+- Audio is passed to a local `whisper-cli` process and deleted after processing.
+- Whisper models and the runtime are downloaded from public HTTPS endpoints.
+- Settings are plaintext JSON in `%LocalAppData%\MurmurKey`.
+- Daily plaintext logs are retained indefinitely unless the user removes them.
+- Logs include paths, settings/model metadata, raw transcripts, filtered
+  transcripts, and exception details.
+- Accepted text replaces the Windows clipboard and is pasted into the currently
+  focused application.
+- There is no account, telemetry, cloud transcription, transcript database, or
+  deliberate audio history in the current implementation.
+
+## Immediate documentation/implementation concern
+
+Raw transcript logging conflicts with a strong privacy posture. Before broader
+distribution, choose and document one of:
+
+- never log transcript content;
+- log content only behind an explicit temporary diagnostic mode;
+- redact by default with a user-reviewed support export; or
+- another policy with a clear threat model and retention limit.
+
+Paths and exception text can also contain sensitive names or document
+information and need a redaction policy.
+
+## Data-control requirements
+
+For each category—audio, raw transcript, shaped transcript, correction,
+surrounding app context, screenshots, vocabulary, snippets, history, metrics,
+and crash data—document:
+
+1. purpose;
+2. local or remote processing;
+3. storage location and encryption;
+4. default and configurable retention;
+5. training/analytics use;
+6. export and deletion;
+7. third parties and regions;
+8. enterprise policy controls, if applicable.
+
+“Privacy mode,” “cloud sync,” and “training consent” are separate choices and
+must not be conflated.
+
+## Threats and controls
+
+- **Binary/model supply chain:** signed release manifests, cryptographic hashes,
+  pinned origins, license records, atomic promotion, and rollback.
+- **Archive traversal:** validate extracted paths remain below the staging
+  directory.
+- **Clipboard exposure:** minimize residence time, restore prior formats when
+  safe, and avoid clipboard for sensitive/direct-insertion-capable targets.
+- **Wrong-target insertion:** capture target identity, detect focus changes,
+  block password/secure controls, and require confirmation when uncertain.
+- **Privilege boundaries:** do not inject into elevated processes silently;
+  never solve this by broadly elevating MurmurKey.
+- **Voice command execution:** separate commands from dictation, show
+  destructive effects, permission privileged actions, and keep an audit trail.
+- **Secrets:** use Windows credential protection for API keys/tokens; never put
+  them in settings, logs, snippets exports, or command lines.
+- **Local history:** encrypt sensitive content, define key recovery, and make
+  deletion verifiable.
+- **Plugins/scripts:** capability permissions, provenance, isolation, update
+  trust, and revocation.
+- **Diagnostics:** structured redaction, user preview, bounded retention, and
+  opt-in transmission.
+
+## Security and privacy decisions needed
+
+- Must MurmurKey remain fully functional offline?
+- Are cloud providers permitted, and who supplies credentials?
+- Is target-app context permitted? Accessibility text, selected text, and screen
+  capture need separate controls.
+- Is transcript or audio history enabled by default?
+- What retention presets are acceptable: never, session, 24 hours, custom, or
+  indefinite?
+- Is Windows DPAPI sufficient, or is a portable/exportable encrypted store
+  required?
+- Are enterprise controls, auditability, HIPAA/BAA, or regulated deployments
+  intended?
+- Is anonymous product telemetry acceptable, and what exact events may it
+  contain?
