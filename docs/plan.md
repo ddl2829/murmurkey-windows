@@ -28,7 +28,7 @@ Known baseline limitations are catalogued in
 These decisions change architecture or user promises and should be answered
 before their dependent systems are finalized:
 
-1. Transcript-history retention default and encryption requirements?
+1. Transcript-history encryption requirements?
 2. Context-awareness permissions and per-app exclusions?
 3. Deterministic cleanup only, optional local generative transformations, or
    both?

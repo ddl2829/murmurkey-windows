@@ -80,8 +80,7 @@ Avoid a single “accuracy” number. Establish representative datasets and meas
 
 ## Decisions needed from the product owner
 
-1. What is the default transcript-history retention period, and is storage
-   encryption required?
+1. Is transcript-history storage encryption required?
 2. May app/text-field context be read to improve formatting? What consent and
    per-application exclusions are required?
 3. Should local generative rewriting be built in, and what hardware/performance

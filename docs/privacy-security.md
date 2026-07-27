@@ -33,7 +33,14 @@ sync, hosted account requirements, or third-party API keys.
 
 Local transcript history is enabled by default. Users must be able to search,
 export, selectively delete, clear, and configure retention for that history.
-The default retention duration and encryption design remain to be decided.
+The default retention period is 30 days from successful transcription
+completion. Expiration uses UTC timestamps and cleanup runs at startup and at
+least daily. Deletion must include derived search indexes and other product-owned
+copies. The encryption design remains to be decided.
+
+Retention settings should include immediate/no-history storage, common bounded
+durations, indefinite retention, and a custom duration. Changing to a shorter
+duration must clearly preview and then delete newly expired records.
 
 Audio is never retained as history. A temporary audio file may exist only while
 recording, transcribing, or recovering an interrupted/failed transcription. It
@@ -99,7 +106,6 @@ must not be conflated.
 
 - Is target-app context permitted? Accessibility text, selected text, and screen
   capture need separate controls.
-- What transcript-retention default and presets are acceptable?
 - Is Windows DPAPI sufficient, or is a portable/exportable encrypted store
   required?
 - Are enterprise controls, auditability, HIPAA/BAA, or regulated deployments
