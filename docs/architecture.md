@@ -44,8 +44,8 @@ Current strengths:
 2. **Recognition provider:** interchangeable local engines, streaming/batch results,
    language/model capabilities, progress, cancellation, and cost/privacy
    metadata.
-3. **Text shaping pipeline:** ordered deterministic transforms, optional AI
-   transforms, provenance, and reversible output.
+3. **Text shaping pipeline:** ordered deterministic transforms, provenance,
+   idempotence where applicable, and reversible output.
 4. **Target and insertion service:** target capture, focus validation, direct
    insertion adapters, clipboard fallback, verification, and undo.
 5. **History/recovery store:** transactional transcript records plus strictly
@@ -70,8 +70,8 @@ If history or recovery is selected, define records such as:
   microphone, language, and engine/model; no source-app or text-field context.
 - `AudioArtifact`: temporary path, format, duration, checksum, active recovery
   state, and mandatory deletion deadline; never a history record.
-- `TranscriptRevision`: raw recognition, deterministic transforms, optional AI
-  result, user correction, timestamps, provider provenance.
+- `TranscriptRevision`: raw recognition, deterministic transforms, user
+  correction, timestamps, and recognition-engine provenance.
 - `InsertionAttempt`: insertion method, result, verification, error, and undo
   state without retained target identity or target content.
 - `VocabularyEntry`: spoken form, written form, language, scope, source.

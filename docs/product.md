@@ -30,7 +30,11 @@ These principles guide product decisions:
    and optional audio feedback.
 7. **Power does not require mystery.** Automatic formatting, replacements, and
    commands expose their inputs and effects.
-8. **Windows integration is reliable.** Text insertion, focus preservation,
+8. **Text shaping is deterministic.** MurmurKey does not summarize, rewrite,
+   restructure, or change tone with a generative model. Given the same
+   transcript, settings, dictionary, replacements, and commands, shaping
+   produces the same result.
+9. **Windows integration is reliable.** Text insertion, focus preservation,
    startup, updates, microphone changes, sleep/resume, and multiple displays are
    treated as core product behavior.
 
@@ -80,11 +84,9 @@ Avoid a single “accuracy” number. Establish representative datasets and meas
 
 ## Decisions needed from the product owner
 
-1. Should local generative rewriting be built in, and what hardware/performance
-   requirements are acceptable?
-2. Is this an open-source personal utility, a distributable consumer product,
+1. Is this an open-source personal utility, a distributable consumer product,
    an enterprise-capable product, or some combination?
-3. Which Windows versions, CPU architectures, and minimum hardware are support
+2. Which Windows versions, CPU architectures, and minimum hardware are support
    targets?
-4. Which languages and professional domains require first-class quality
+3. Which languages and professional domains require first-class quality
    guarantees?

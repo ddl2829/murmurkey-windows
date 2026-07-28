@@ -45,9 +45,9 @@ implementation is considered complete.
 | Profanity policy | Planned | User-controlled filtering; never silently alter content without a documented setting. |
 | Replacements | Planned | Deterministic word/phrase substitutions with preview, ordering, and escaping rules. |
 | Snippets/templates | Planned | Voice-triggered reusable text, variables, dates, clipboard values, and safe secrets handling. |
-| Styles/profiles | Planned | Manually selected tone, cleanup, language, model, and formatting settings without application-context detection. |
+| Profiles | Planned | Manually selected punctuation, cleanup, language, model, replacement, snippet, and formatting settings without application-context detection. |
 | Voice edit commands | Planned | Select, delete, replace, undo, redo, and transform dictated or existing text. |
-| Local AI transformations | Decision required | Summarize, rewrite, structure, and translate entirely on-device with model, hardware, provenance, and semantic-preservation controls. |
+| Generative rewriting | Not a product goal | MurmurKey does not summarize, rewrite, restructure, or alter tone using a generative model. |
 | Code-aware dictation | Planned | Symbols, casing, indentation, identifiers, code vocabulary, and editor-specific insertion. |
 
 ## 4. Text delivery and recovery

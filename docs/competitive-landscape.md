@@ -58,6 +58,7 @@ These can coexist; the owner should decide which become product promises:
 - Which transcript recovery feature prevents the most re-speaking: searchable
   history, automatic retry, or a visible last-dictation card?
 - How quickly can users switch manual profiles without application detection?
-- Do power users prefer deterministic replacements/macros over generative edits?
+- Which deterministic replacements, snippets, and editing commands cover the
+  highest-value workflows without generative rewriting?
 - How close can audio-only recognition and deterministic shaping get to
   context-aware competitors without collecting application or text context?
