@@ -36,7 +36,14 @@ export, selectively delete, clear, and configure retention for that history.
 The default retention period is 30 days from successful transcription
 completion. Expiration uses UTC timestamps and cleanup runs at startup and at
 least daily. Deletion must include derived search indexes and other product-owned
-copies. The encryption design remains to be decided.
+copies.
+
+Transcript history is intentionally stored unencrypted under the current
+Windows user's LocalAppData. Its confidentiality depends on Windows account and
+filesystem access controls. MurmurKey must disclose that other processes running
+as the user, administrators, profile backups, forensic tools, or anyone with
+access to the profile files may read it. The application must not label this
+storage “secure” or “encrypted.”
 
 Retention settings should include immediate/no-history storage, common bounded
 durations, indefinite retention, and a custom duration. Changing to a shorter
@@ -95,8 +102,9 @@ must not be conflated.
   from dictated content, preview destructive text effects, and preserve undo.
 - **Secrets:** use Windows credential protection for API keys/tokens; never put
   them in settings, logs, snippets exports, or command lines.
-- **Local history:** encrypt sensitive content, define key recovery, and make
-  deletion verifiable.
+- **Local history:** restrict files to the current user where Windows supports
+  it, avoid permissive ACLs, disclose plaintext storage, and make deletion
+  verifiable.
 - **Plugins/scripts:** capability permissions, provenance, isolation, update
   trust, and revocation.
 - **Diagnostics:** structured redaction, user preview, bounded retention, and
@@ -106,8 +114,6 @@ must not be conflated.
 
 - Is target-app context permitted? Accessibility text, selected text, and screen
   capture need separate controls.
-- Is Windows DPAPI sufficient, or is a portable/exportable encrypted store
-  required?
 - Are enterprise controls, auditability, HIPAA/BAA, or regulated deployments
   intended?
 - Which aggregate statistics may be computed and retained locally?

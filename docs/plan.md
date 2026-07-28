@@ -28,17 +28,16 @@ Known baseline limitations are catalogued in
 These decisions change architecture or user promises and should be answered
 before their dependent systems are finalized:
 
-1. Transcript-history encryption requirements?
-2. Context-awareness permissions and per-app exclusions?
-3. Deterministic cleanup only, optional local generative transformations, or
+1. Context-awareness permissions and per-app exclusions?
+2. Deterministic cleanup only, optional local generative transformations, or
    both?
-4. Supported Windows versions, architectures, and minimum hardware?
-5. Distribution model: personal build, signed installer, store/package manager,
+3. Supported Windows versions, architectures, and minimum hardware?
+4. Distribution model: personal build, signed installer, store/package manager,
    commercial service, enterprise deployment, open source?
-6. Primary audiences, languages, domains, and accessibility commitments?
-7. Local diagnostics, crash reporting export, and transcript-safe logging
+5. Primary audiences, languages, domains, and accessibility commitments?
+6. Local diagnostics, crash reporting export, and transcript-safe logging
    policy?
-8. Extension surface: snippets only, writing macros, scripts, plugins, CLI/API?
+7. Extension surface: snippets only, writing macros, scripts, plugins, CLI/API?
 
 ## Capability workstreams
 
@@ -79,7 +78,7 @@ below expresses dependencies, not release priority.
 
 ### History, notes, and transcription
 
-- Storage/encryption/retention, transcript revisions, strictly temporary
+- Plaintext local storage/retention, transcript revisions, strictly temporary
   recovery audio, search, scratchpad, file/meeting transcription, exports, and
   statistics.
 

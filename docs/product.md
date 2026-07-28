@@ -80,14 +80,13 @@ Avoid a single “accuracy” number. Establish representative datasets and meas
 
 ## Decisions needed from the product owner
 
-1. Is transcript-history storage encryption required?
-2. May app/text-field context be read to improve formatting? What consent and
+1. May app/text-field context be read to improve formatting? What consent and
    per-application exclusions are required?
-3. Should local generative rewriting be built in, and what hardware/performance
+2. Should local generative rewriting be built in, and what hardware/performance
    requirements are acceptable?
-4. Is this an open-source personal utility, a distributable consumer product,
+3. Is this an open-source personal utility, a distributable consumer product,
    an enterprise-capable product, or some combination?
-5. Which Windows versions, CPU architectures, and minimum hardware are support
+4. Which Windows versions, CPU architectures, and minimum hardware are support
    targets?
-6. Which languages and professional domains require first-class quality
+5. Which languages and professional domains require first-class quality
    guarantees?

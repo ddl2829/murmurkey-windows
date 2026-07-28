@@ -46,7 +46,8 @@ These can coexist; the owner should decide which become product promises:
   Windows voice control.
 - Transparent text transformations with raw/shaped revisions and no unexplained
   rewriting.
-- Portable, searchable, encrypted user-owned history and vocabulary.
+- Portable, searchable, user-owned history and vocabulary with explicit
+  plaintext-storage disclosure.
 
 ## Competitive questions to test with users
 

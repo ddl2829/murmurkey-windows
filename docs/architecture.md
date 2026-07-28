@@ -82,7 +82,8 @@ policy. Never promote temporary audio into durable history.
 
 ## Technical decisions requiring records
 
-- Storage engine and encryption/key management for history.
+- Storage engine and schema for unencrypted history under the current user's
+  LocalAppData.
 - Local recognition engine interface and hardware-acceleration strategy.
 - UI Automation/direct insertion versus clipboard fallback ordering.
 - Streaming recognition architecture and provisional text correction.

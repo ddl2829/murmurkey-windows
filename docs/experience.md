@@ -57,9 +57,10 @@ Proposed sections:
 - **Insertion:** target tracking, clipboard restoration, trailing whitespace,
   per-app exclusions.
 - **History and storage:** 30-day default transcript retention, configurable
-  alternatives, encryption, export, immediate deletion, and temporary-audio
-  recovery/deletion.
-- **Privacy:** local/cloud processing, context access, telemetry, redaction.
+  alternatives, clear unencrypted-storage disclosure, export, immediate
+  deletion, and temporary-audio recovery/deletion.
+- **Privacy:** local processing, explicit artifact downloads, context access,
+  local statistics, and redaction.
 - **Accessibility:** visual/audio feedback, overlay, contrast, timing.
 - **Advanced:** runtime paths, arguments, threads, diagnostics.
 

@@ -68,7 +68,7 @@ implementation is considered complete.
 
 | Capability | Status | Requirement outline |
 | --- | --- | --- |
-| Dictation history | Planned | Searchable local transcript records enabled by default, retained for 30 days unless configured otherwise, with source app, status, export, and deletion. |
+| Dictation history | Planned | Searchable unencrypted local transcript records enabled by default, retained for 30 days unless configured otherwise, with source app, status, export, and deletion. |
 | Audio retention | Not a product goal | Audio is never retained as history; temporary audio survives only as long as active processing or recovery requires it. |
 | Scratchpad/voice notes | Planned | Dictate without a target field; organize, search, edit, copy, and export. |
 | File transcription | Planned | Audio/video import, queueing, progress, cancellation, formats, timestamps, and diarization. |
