@@ -14,8 +14,8 @@ voice-control accessibility system.
 These principles guide product decisions:
 
 1. **Local and offline is a product invariant.** Dictation, recognition,
-   transformation, context processing, storage, diagnostics, and normal use
-   happen on the user's device without a network service or account.
+   transformation, storage, diagnostics, and normal use happen on the user's
+   device without a network service or account.
 2. **The user's words are durable.** A failed paste, interrupted process, or
    shutdown must not silently destroy recoverable dictation.
 3. **Privacy behavior is legible.** Users can tell what is recorded, processed,
@@ -28,8 +28,8 @@ These principles guide product decisions:
 6. **Feedback is immediate but unobtrusive.** Recording, processing, success,
    failure, and download states are distinguishable through accessible visual
    and optional audio feedback.
-7. **Power does not require mystery.** Automatic formatting, context use,
-   replacements, and commands expose their inputs and effects.
+7. **Power does not require mystery.** Automatic formatting, replacements, and
+   commands expose their inputs and effects.
 8. **Windows integration is reliable.** Text insertion, focus preservation,
    startup, updates, microphone changes, sleep/resume, and multiple displays are
    treated as core product behavior.
@@ -80,13 +80,11 @@ Avoid a single “accuracy” number. Establish representative datasets and meas
 
 ## Decisions needed from the product owner
 
-1. May app/text-field context be read to improve formatting? What consent and
-   per-application exclusions are required?
-2. Should local generative rewriting be built in, and what hardware/performance
+1. Should local generative rewriting be built in, and what hardware/performance
    requirements are acceptable?
-3. Is this an open-source personal utility, a distributable consumer product,
+2. Is this an open-source personal utility, a distributable consumer product,
    an enterprise-capable product, or some combination?
-4. Which Windows versions, CPU architectures, and minimum hardware are support
+3. Which Windows versions, CPU architectures, and minimum hardware are support
    targets?
-5. Which languages and professional domains require first-class quality
+4. Which languages and professional domains require first-class quality
    guarantees?

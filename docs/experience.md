@@ -55,11 +55,11 @@ Proposed sections:
 - **Recognition:** backend, model, language, translation, vocabulary.
 - **Formatting:** verbatim/cleanup level, punctuation, replacements, snippets.
 - **Insertion:** target tracking, clipboard restoration, trailing whitespace,
-  per-app exclusions.
+  transient focus safety, and no retained target metadata.
 - **History and storage:** 30-day default transcript retention, configurable
   alternatives, clear unencrypted-storage disclosure, export, immediate
   deletion, and temporary-audio recovery/deletion.
-- **Privacy:** local processing, explicit artifact downloads, context access,
+- **Privacy:** audio-only recognition/shaping, explicit artifact downloads,
   local statistics, and redaction.
 - **Accessibility:** visual/audio feedback, overlay, contrast, timing.
 - **Advanced:** runtime paths, arguments, threads, diagnostics.

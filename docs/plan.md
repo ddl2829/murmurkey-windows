@@ -28,16 +28,15 @@ Known baseline limitations are catalogued in
 These decisions change architecture or user promises and should be answered
 before their dependent systems are finalized:
 
-1. Context-awareness permissions and per-app exclusions?
-2. Deterministic cleanup only, optional local generative transformations, or
+1. Deterministic cleanup only, optional local generative transformations, or
    both?
-3. Supported Windows versions, architectures, and minimum hardware?
-4. Distribution model: personal build, signed installer, store/package manager,
+2. Supported Windows versions, architectures, and minimum hardware?
+3. Distribution model: personal build, signed installer, store/package manager,
    commercial service, enterprise deployment, open source?
-5. Primary audiences, languages, domains, and accessibility commitments?
-6. Local diagnostics, crash reporting export, and transcript-safe logging
+4. Primary audiences, languages, domains, and accessibility commitments?
+5. Local diagnostics, crash reporting export, and transcript-safe logging
    policy?
-7. Extension surface: snippets only, writing macros, scripts, plugins, CLI/API?
+6. Extension surface: snippets only, writing macros, scripts, plugins, CLI/API?
 
 ## Capability workstreams
 
@@ -67,8 +66,8 @@ below expresses dependencies, not release priority.
 ### Vocabulary and shaping
 
 - Dictionary, spoken/written forms, replacements, snippets, formatting levels,
-  self-correction, profiles, per-app selection, code dictation, and optional AI
-  transformations.
+  self-correction, manually selected profiles, code dictation, and optional
+  local AI transformations without application or text context.
 
 ### Delivery and recovery
 

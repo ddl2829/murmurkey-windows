@@ -67,18 +67,21 @@ Introduce each boundary with the first end-to-end workflow that needs it.
 If history or recovery is selected, define records such as:
 
 - `DictationSession`: identifier, timestamps, state, activation/profile,
-  microphone, target app/control classification, language, engine/model.
+  microphone, language, and engine/model; no source-app or text-field context.
 - `AudioArtifact`: temporary path, format, duration, checksum, active recovery
   state, and mandatory deletion deadline; never a history record.
 - `TranscriptRevision`: raw recognition, deterministic transforms, optional AI
   result, user correction, timestamps, provider provenance.
-- `InsertionAttempt`: target, method, result, verification, error, undo state.
+- `InsertionAttempt`: insertion method, result, verification, error, and undo
+  state without retained target identity or target content.
 - `VocabularyEntry`: spoken form, written form, language, scope, source.
 - `Profile`: activation, audio, recognition, formatting, insertion, app match.
 
-Do not persist surrounding target text or screenshots without a separately
-documented purpose and consent. Persist transcripts according to the history
-policy. Never promote temporary audio into durable history.
+Do not collect application identity, selected/surrounding target text,
+accessibility content, or screenshots for recognition or shaping. Target
+identity may exist transiently only to deliver text safely and must not be
+written to history or logs. Persist transcripts according to the history policy.
+Never promote temporary audio into durable history.
 
 ## Technical decisions requiring records
 

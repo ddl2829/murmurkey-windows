@@ -7,10 +7,10 @@ competitors or accept their privacy/design choices.
 
 | Product | Notable documented capabilities | Planning implication |
 | --- | --- | --- |
-| Wispr Flow | Cross-app dictation, transcript history, dictionary, snippets, styles, scratchpad, context awareness, voice editing, retry/copy recovery, storage/training controls | Plan history, recoverability, vocabulary, reusable text, context consent, and independent privacy controls as coherent systems. |
+| Wispr Flow | Cross-app dictation, transcript history, dictionary, snippets, styles, scratchpad, context awareness, voice editing, retry/copy recovery, storage/training controls | Plan history, recoverability, vocabulary, and reusable text as coherent systems while deliberately avoiding application/text context. |
 | Superwhisper | Local and cloud models, modes, offline use, 100+ languages, translation, context-aware formatting, long recordings, diarization, file transcription, CLI/MCP, search/export/stats | Avoid coupling MurmurKey to one engine or short push-to-talk clips; define provider, file, automation, and history contracts. |
 | Aqua Voice | Windows cross-app dictation, automatic formatting, dictionary, custom instructions, history, languages, replacements | Profiles, formatting rules, vocabulary, replacements, and history are expected power-user capabilities. |
-| VoiceInk | Offline processing, direct cursor insertion, custom vocabulary, replacements, app/site modes | Local-first competition raises the bar for insertion reliability and per-application profiles without requiring cloud processing. |
+| VoiceInk | Offline processing, direct cursor insertion, custom vocabulary, replacements, app/site modes | Offline competition raises the bar for insertion reliability; MurmurKey profiles remain manually selected rather than inferred from app/site identity. |
 | Dragon Professional | Specialized vocabulary, transcription, playback, voice commands, macros, workflow automation | Professional voice writing requires correction, spoken/written forms, and bounded text automation—not accuracy alone. |
 | Windows Voice Typing / Voice Access | System-provided dictation, editing commands, broad Windows control, accessibility positioning | MurmurKey must clearly exceed built-in dictation while integrating cleanly alongside dedicated Windows voice-control tools. |
 
@@ -57,7 +57,7 @@ These can coexist; the owner should decide which become product promises:
 - Is direct insertion materially more trusted than clipboard paste?
 - Which transcript recovery feature prevents the most re-speaking: searchable
   history, automatic retry, or a visible last-dictation card?
-- Are per-app profiles discovered automatically or explicitly selected?
+- How quickly can users switch manual profiles without application detection?
 - Do power users prefer deterministic replacements/macros over generative edits?
-- Would users trust context awareness if it were local, inspectable, and
-  disabled per application?
+- How close can audio-only recognition and deterministic shaping get to
+  context-aware competitors without collecting application or text context?

@@ -45,7 +45,7 @@ implementation is considered complete.
 | Profanity policy | Planned | User-controlled filtering; never silently alter content without a documented setting. |
 | Replacements | Planned | Deterministic word/phrase substitutions with preview, ordering, and escaping rules. |
 | Snippets/templates | Planned | Voice-triggered reusable text, variables, dates, clipboard values, and safe secrets handling. |
-| Styles/profiles | Planned | Per-app or manually selected tone, cleanup, language, model, and formatting settings. |
+| Styles/profiles | Planned | Manually selected tone, cleanup, language, model, and formatting settings without application-context detection. |
 | Voice edit commands | Planned | Select, delete, replace, undo, redo, and transform dictated or existing text. |
 | Local AI transformations | Decision required | Summarize, rewrite, structure, and translate entirely on-device with model, hardware, provenance, and semantic-preservation controls. |
 | Code-aware dictation | Planned | Symbols, casing, indentation, identifiers, code vocabulary, and editor-specific insertion. |
@@ -68,7 +68,7 @@ implementation is considered complete.
 
 | Capability | Status | Requirement outline |
 | --- | --- | --- |
-| Dictation history | Planned | Searchable unencrypted local transcript records enabled by default, retained for 30 days unless configured otherwise, with source app, status, export, and deletion. |
+| Dictation history | Planned | Searchable unencrypted local transcript records enabled by default, retained for 30 days unless configured otherwise, with status, export, and deletion; do not store source-app identity. |
 | Audio retention | Not a product goal | Audio is never retained as history; temporary audio survives only as long as active processing or recovery requires it. |
 | Scratchpad/voice notes | Planned | Dictate without a target field; organize, search, edit, copy, and export. |
 | File transcription | Planned | Audio/video import, queueing, progress, cancellation, formats, timestamps, and diarization. |

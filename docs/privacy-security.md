@@ -19,8 +19,8 @@ Verified against the current code:
 ## Local/offline product invariant
 
 MurmurKey must remain fully functional without an account, cloud inference, or
-network connectivity. Audio, transcripts, target context, transformations,
-vocabulary, history, diagnostics, and analytics remain on the user's device.
+network connectivity. Audio, transcripts, transformations, vocabulary, history,
+diagnostics, and analytics remain on the user's device.
 
 Network access may be used only for an explicit user-initiated acquisition
 workflow such as downloading an application update, recognition runtime, or
@@ -71,8 +71,7 @@ information and need a redaction policy.
 ## Data-control requirements
 
 For each category—audio, raw transcript, shaped transcript, correction,
-surrounding app context, screenshots, vocabulary, snippets, history, metrics,
-and crash data—document:
+vocabulary, snippets, history, metrics, and crash data—document:
 
 1. purpose;
 2. local or remote processing;
@@ -96,6 +95,8 @@ must not be conflated.
   safe, and avoid clipboard for sensitive/direct-insertion-capable targets.
 - **Wrong-target insertion:** capture target identity, detect focus changes,
   block password/secure controls, and require confirmation when uncertain.
+  Keep target identity transient and do not pass it to recognition/shaping or
+  write it to history/logs.
 - **Privilege boundaries:** do not inject into elevated processes silently;
   never solve this by broadly elevating MurmurKey.
 - **Writing command execution:** separate bounded editing/formatting commands
@@ -112,8 +113,6 @@ must not be conflated.
 
 ## Security and privacy decisions needed
 
-- Is target-app context permitted? Accessibility text, selected text, and screen
-  capture need separate controls.
 - Are enterprise controls, auditability, HIPAA/BAA, or regulated deployments
   intended?
 - Which aggregate statistics may be computed and retained locally?
