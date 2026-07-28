@@ -96,6 +96,7 @@ Never promote temporary audio into durable history.
 - Crash recovery and orphan artifact reconciliation.
 - Code signing, installer format, update framework, and rollback.
 - Supported Windows versions, architectures, and hardware acceleration.
+- Reproducible community build and release-provenance strategy.
 
 ## Verification strategy
 

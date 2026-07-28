@@ -99,6 +99,7 @@ implementation is considered complete.
 | Updates | Planned | Signed releases, update channel, release notes, rollback, and offline/manual installation. |
 | Diagnostics/support bundle | Planned | Redacted logs, versions, devices, model metadata, opt-in export, and no transcript leakage by default. |
 | Settings import/export/reset | Planned | Versioned schema, migration, backup, validation, and selective reset. |
+| Open-source contributor experience | Planned | Reproducible setup, architecture/contribution guides, issue templates, test commands, dependency licenses, and release provenance. |
 
 ## 8. Accessibility and internationalization
 

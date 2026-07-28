@@ -29,12 +29,10 @@ These decisions change architecture or user promises and should be answered
 before their dependent systems are finalized:
 
 1. Supported Windows versions, architectures, and minimum hardware?
-2. Distribution model: personal build, signed installer, store/package manager,
-   commercial service, enterprise deployment, open source?
-3. Primary audiences, languages, domains, and accessibility commitments?
-4. Local diagnostics, crash reporting export, and transcript-safe logging
+2. Primary audiences, languages, domains, and accessibility commitments?
+3. Local diagnostics, crash reporting export, and transcript-safe logging
    policy?
-5. Extension surface: snippets only, writing macros, scripts, plugins, CLI/API?
+4. Extension surface: snippets only, writing macros, scripts, plugins, CLI/API?
 
 ## Capability workstreams
 
@@ -88,8 +86,8 @@ below expresses dependencies, not release priority.
 ### Desktop product
 
 - Onboarding, recording overlay, state/error surfaces, settings redesign,
-  startup, single instance, signed installer, updates/rollback, diagnostics,
-  localization, and accessibility.
+  startup, single instance, portable/offline installation, optional signed
+  releases, updates/rollback, diagnostics, localization, and accessibility.
 
 ### Quality, privacy, and operations
 
@@ -105,6 +103,8 @@ below expresses dependencies, not release priority.
 - Supported application/control compatibility matrix.
 - Speech quality benchmark dataset specification.
 - Installer, update, signing, release, rollback, and support runbooks.
+- Contributor setup, governance, licensing, reproducible-build, and release
+  provenance documentation.
 - Data schema, migration, retention, deletion, and recovery specifications.
 - Accessibility conformance target and manual test protocol.
 - Localization/language support matrix.

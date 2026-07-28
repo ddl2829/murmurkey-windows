@@ -36,6 +36,8 @@ These can coexist; the owner should decide which become product promises:
 
 - Auditable fully local/offline behavior with no account and user-owned
   models/data.
+- A complete open-source utility whose builds, configuration, history, and
+  models are not coupled to a subscription or hosted service.
 - Windows-native reliability and low overhead rather than a web-shaped desktop
   shell.
 - Exceptional target-aware insertion and recovery across terminals, editors,

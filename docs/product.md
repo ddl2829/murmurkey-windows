@@ -9,6 +9,10 @@ editing, transformation, reusable writing workflows, notes, and transcription.
 It does not aim to provide general Windows navigation or replace a full
 voice-control accessibility system.
 
+MurmurKey is an open-source personal/enthusiast utility. It has no commercial
+service, subscription, account, licensing server, or enterprise-management
+dependency. Users can inspect, build, modify, install, and operate it locally.
+
 ## Product principles
 
 These principles guide product decisions:
@@ -37,6 +41,9 @@ These principles guide product decisions:
 9. **Windows integration is reliable.** Text insertion, focus preservation,
    startup, updates, microphone changes, sleep/resume, and multiple displays are
    treated as core product behavior.
+10. **The complete utility is open and user-owned.** Source, build instructions,
+    configuration formats, migrations, and release artifacts remain usable
+    without proprietary services.
 
 ## Candidate audiences
 
@@ -84,9 +91,7 @@ Avoid a single “accuracy” number. Establish representative datasets and meas
 
 ## Decisions needed from the product owner
 
-1. Is this an open-source personal utility, a distributable consumer product,
-   an enterprise-capable product, or some combination?
-2. Which Windows versions, CPU architectures, and minimum hardware are support
+1. Which Windows versions, CPU architectures, and minimum hardware are support
    targets?
-3. Which languages and professional domains require first-class quality
+2. Which languages and professional domains require first-class quality
    guarantees?

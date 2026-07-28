@@ -29,6 +29,11 @@ path so an air-gapped machine can be provisioned from verified files. Product
 features must not quietly introduce remote inference, remote telemetry, cloud
 sync, hosted account requirements, or third-party API keys.
 
+The open-source personal-utility model also excludes license checks,
+subscriptions, account identity, organization administration, and
+enterprise-policy reporting. Optional update checks must be explicit,
+disableable, and replaceable by fully offline manual installation.
+
 ## Transcript and audio storage decision
 
 Local transcript history is enabled by default. Users must be able to search,
@@ -80,7 +85,6 @@ vocabulary, snippets, history, metrics, and crash data—document:
 5. training/analytics use;
 6. export and deletion;
 7. third parties and regions;
-8. enterprise policy controls, if applicable.
 
 “Privacy mode,” “cloud sync,” and “training consent” are separate choices and
 must not be conflated.
@@ -113,6 +117,4 @@ must not be conflated.
 
 ## Security and privacy decisions needed
 
-- Are enterprise controls, auditability, HIPAA/BAA, or regulated deployments
-  intended?
 - Which aggregate statistics may be computed and retained locally?
