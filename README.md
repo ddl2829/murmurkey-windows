@@ -1,109 +1,164 @@
 # MurmurKey
 
-MurmurKey is a Windows system tray dictation assistant that records while a push-to-talk shortcut is held, transcribes the clip with `whisper-cpp`, and pastes the text into the active application.
+**Less typing. More room to think.**
 
-## What It Does
+Turn spoken thoughts into messages, notes, and drafts on Windows. Hold a shortcut, say what you mean, and release. MurmurKey transcribes on your PC with `whisper.cpp`, then sends the text to the focused app with **Ctrl+V**.
 
-- Runs as a tray app with no main window.
-- Uses a configurable global push-to-talk shortcut, defaulting to `Right Control`.
-- Waits 100 ms before recording so a quick accidental tap is ignored.
-- Records the default microphone while the shortcut is held.
-- Plays a short low-volume cue when recording actually starts.
-- Invokes `whisper-cpp` after release.
-- Defaults to the `small` Whisper model and downloads it automatically when missing.
-- Suppresses marker-only transcripts such as `[silence]`, `[laughs]`, or `(bang)` so they are never pasted.
-- Places the transcript on the clipboard and sends `Ctrl+V`.
-- Writes detailed rolling log files under `%LocalAppData%\WindowsPtt\Logs`.
+**Local recognition | No account | Searchable dictation history**
 
-## Prerequisites
+[**Get started**](#get-started) | [See how it works](#from-thought-to-text) | [Privacy and data](#privacy-and-data)
 
-1. Install the .NET 8 SDK on Windows.
-2. Make sure the machine can reach `github.com` for the bundled `whisper.cpp` runtime download.
-3. Make sure the machine can reach `huggingface.co` if you want automatic model downloads.
+<p align="center">
+  <img src="docs/screenshots/dashboard.png" alt="MurmurKey dashboard with recent dictations beside the full transcript, word totals, and estimated typing time saved" width="900">
+</p>
 
-## Build And Run
+<p align="center"><em>The actual Windows app, shown with sample dictations.</em></p>
+
+## Keep your train of thought
+
+For the reply you'd rather say aloud, the note you want to capture before it slips away, and the draft that starts with talking it through.
+
+| Your next step | How MurmurKey helps |
+| --- | --- |
+| Speak into a text field | A configurable global shortcut records while held, then starts transcription on release. |
+| Find something you already said | Search and copy locally saved dictations, up to 500. Wide windows show history beside the full transcript. |
+| Get back to your work | Close the dashboard and keep dictating from the tray. A small badge on the tray icon shows what MurmurKey is doing: red while listening, blue while transcribing or preparing, orange when something needs attention, and no badge when ready. Double-click the tray icon to return. |
+| See what adds up | View retained word totals and estimated typing time saved, using a 40 wpm baseline minus recording and processing time. |
+
+Recognition runs locally once the engine and model are installed. First-run downloads need internet access. **Local storage is plain text:** history and diagnostic logs can contain your words. [See what is saved and how to clear it.](#privacy-and-data)
+
+## Get started
+
+You'll need **Windows, the .NET 8 SDK, a microphone, and this source checkout**. These commands build and run the app from source.
+
+From Windows PowerShell in the project folder:
 
 ```powershell
 dotnet restore
 dotnet run
 ```
 
-From WSL with the Windows SDK:
+You can also double-click [Start MurmurKey.cmd](<Start MurmurKey.cmd>) from the checkout.
 
-```bash
-make build
-make publish
-make install
-```
+The dashboard opens on launch. With default settings, MurmurKey downloads the `whisper.cpp` runtime from GitHub and the `small` Whisper model from Hugging Face if they are missing. Wait for the ready status before your first dictation. Setup time and transcription speed depend on your connection, selected model, and hardware.
 
-`make build` and `make publish` both produce the single-file Windows executable.
+### From thought to text
 
-Single-file Windows publish:
+1. **Focus a text field** in the app where you want to write.
+2. **Hold Right Ctrl and speak.** A short cue tells you recording has started. Quick taps under 100 ms are ignored.
+3. **Release to transcribe.** MurmurKey replaces the clipboard contents and sends **Ctrl+V**, followed by a space. The target app must accept normal paste shortcuts.
+
+Use Settings to change the shortcut or speech model. MurmurKey processes one clip at a time; wait for it to finish before dictating again. If a result was saved to history, you can reopen the dashboard and copy it, including after a failed paste attempt. Paste status reports whether the operation completed; it cannot confirm what appeared in the target app.
+
+## Make it yours
+
+Your shortcut and speech model are front and center. **Show advanced settings** opens engine paths, command-line arguments, CPU threads, and audio options.
+
+<p align="center">
+  <img src="docs/screenshots/settings.png" alt="MurmurKey settings showing the push-to-talk shortcut, speech model, and collapsed advanced settings" width="680">
+</p>
+
+<p align="center"><em>Everyday controls first. Technical options when you need them.</em></p>
+
+## Build a standalone executable
 
 ```powershell
-dotnet publish -c Release
+dotnet publish -c Release -o dist
 ```
 
-That produces a single self-contained executable at:
+Run `dist\MurmurKey.exe` to use the self-contained **win-x64** build. It includes the .NET runtime; the Whisper engine and model are separate downloads on first use when missing. [Publish MurmurKey.cmd](<Publish MurmurKey.cmd>) runs the same publish command.
+
+## Setup and maintenance
+
+<details>
+<summary>Configuration and model options</summary>
+
+Settings are saved under the current Windows user's LocalAppData directory:
+
+| Data | Location |
+| --- | --- |
+| Settings | `%LocalAppData%\MurmurKey\settings.json` |
+| Dictation history | `%LocalAppData%\MurmurKey\history.json` |
+| Diagnostic logs | `%LocalAppData%\MurmurKey\Logs` |
+| Whisper models | `%LocalAppData%\MurmurKey\Models` |
+| Whisper runtime | `%LocalAppData%\MurmurKey\Runtime\whisper.cpp\v1.8.4` |
+| Installed app (`make install`) | `%LocalAppData%\MurmurKey\App\MurmurKey.exe` |
+
+On first launch, MurmurKey creates `settings.json`. Saves are atomic. If the file cannot be read, MurmurKey starts with defaults, shows an error, and keeps a copy of the unreadable file as `settings.json.corrupt-<timestamp>`. Paths in that file are expanded absolute Windows paths. The default model is `small`; available models are `tiny.en`, `tiny`, `base.en`, `base`, `small.en`, `small`, `medium.en`, `medium`, `large-v3`, and `large-v3-turbo`.
+
+The Settings window puts your shortcut and speech model first. Expand **Show advanced settings** to edit runtime and model paths, audio format, thread count, and `whisper.cpp` command-line arguments. The default arguments are:
 
 ```text
-dist\MurmurKey.exe
-```
-
-`make install` copies that executable to:
-
-```text
-%LocalAppData%\MurmurKey\App\MurmurKey.exe
-```
-
-## Configuration
-
-Settings are stored at:
-
-```text
-%LocalAppData%\MurmurKey\settings.json
-```
-
-Default settings:
-
-```json
-{
-  "WhisperExecutablePath": "%LocalAppData%\\MurmurKey\\Runtime\\whisper.cpp\\v1.8.4\\Release\\whisper-cli.exe",
-  "SelectedModel": "small",
-  "WhisperModelPath": "%LocalAppData%\\MurmurKey\\Models\\ggml-small.bin",
-  "AutoDownloadModel": true,
-  "WhisperArgumentsTemplate": "-m \"{model}\" -f \"{input}\" -otxt -of \"{output_base}\" -t {threads} -np",
-  "ThreadCount": 6,
-  "Hotkey": "RControlKey",
-  "SampleRate": 16000,
-  "Channels": 1
-}
+-m "{model}" -f "{input}" -otxt -of "{output_base}" -t {threads} -np
 ```
 
 Template placeholders:
 
 - `{model}`: path to the Whisper model
-- `{input}`: temporary WAV file recorded from the microphone
-- `{threads}`: number of CPU threads passed to `whisper.cpp`
+- `{input}`: temporary WAV recording
+- `{threads}`: CPU threads passed to `whisper.cpp`
 - `{output_base}`: output file prefix used by `-of`
 
-The app downloads the official `whisper.cpp` Windows runtime from the GitHub release ZIP into `%LocalAppData%\MurmurKey\Runtime\whisper.cpp\...` and downloads selected models from `https://huggingface.co/ggerganov/whisper.cpp/resolve/main/` into `%LocalAppData%\MurmurKey\Models` by default. The default arguments assume a `whisper-cpp` CLI that supports `-otxt` and `-of`, which is common in current builds. If your local binary uses different flags, update `WhisperArgumentsTemplate` in the tray app settings or the JSON file.
+The thread-count default is the logical processor count minus two, clamped to 2-16. If your `whisper.cpp` build uses different command-line flags, update the arguments in Settings or `settings.json`.
 
-## Tray Menu
+</details>
 
-- `Settings...`: edits the paths, audio format, CLI template, and hotkey
-- `Open Config File`: opens the JSON file directly in Notepad
-- `Open Logs Folder`: opens the diagnostic log directory
-- `Exit`: closes the tray app
+<details>
+<summary>Build and install from WSL</summary>
 
-## Notes
+The included Makefile uses the **Windows** .NET SDK from WSL:
 
-- The app records from the default Windows input device via `NAudio`.
-- Recording only starts if the hotkey is still held after 100 ms.
-- The app plays a short cue sound when recording starts instead of showing a listening pop-up.
-- The app only shows balloon notifications for startup-style status, asset downloads, and errors.
-- Pasting is implemented with simulated `Ctrl+V`, so the focused application must accept normal paste shortcuts.
-- The app does not restore the previous clipboard contents after paste.
-- The app processes one recording at a time. If a transcription is still running, additional recordings are ignored until it finishes.
-- Daily log files are written to `%LocalAppData%\MurmurKey\Logs\windows-ptt-YYYYMMDD.log`.
-- Release publishes are configured as single-file `win-x64` self-contained builds.
+```bash
+make build
+# or: make publish
+make install
+```
+
+`make build` and its `make publish` alias create `dist/MurmurKey.exe`. `make install` always restores and republishes, then copies the executable to `%LocalAppData%\MurmurKey\App\MurmurKey.exe`.
+
+Requirements:
+
+- Windows .NET is installed at `/mnt/c/Program Files/dotnet/dotnet.exe`.
+- `powershell.exe` and `wslpath` are available in WSL.
+- The checkout is on a Windows-mounted drive, such as `/mnt/c/Users/<you>/source/murmurkey-windows`.
+
+Do not use this Makefile from a checkout in the WSL Linux filesystem, such as `~/source/murmurkey-windows`. The Windows SDK sees that checkout through a `\\wsl.localhost\...` UNC path, which this Makefile cannot use for its publish output. Move or clone the checkout under `/mnt/c/...`, or use the Linux .NET SDK with a Windows target instead.
+
+</details>
+
+<details>
+<summary>Logs</summary>
+
+MurmurKey appends to a daily file named for the current Windows local date:
+
+```text
+%LocalAppData%\MurmurKey\Logs\windows-ptt-YYYYMMDD.log
+```
+
+The next write after midnight goes to the new date's file; the app does not need to restart. Daily naming is not log rotation: files are not rotated by size and are not automatically deleted. Logs are plain text and can contain transcript text, paths, settings and model details, and exception information.
+
+</details>
+
+<a id="privacy-and-data"></a>
+
+<details>
+<summary>Privacy and data</summary>
+
+- **Local processing:** Audio is passed to a local `whisper-cli` process after the runtime and model are available. MurmurKey has no account, cloud transcription, or telemetry in the current implementation. Runtime and model downloads come from GitHub and Hugging Face.
+- **Temporary audio:** Microphone input is recorded to a temporary WAV for transcription. MurmurKey does not retain audio as dictation history.
+- **Transcript history:** After a successful history file write, up to 500 accepted dictations are stored unencrypted in `history.json`, including text, timestamp, elapsed recording and processing time, and paste status. History does not recover work interrupted before saving. There is no automatic expiration. Clear history removes these records and resets dashboard totals after confirmation; it does not delete diagnostic logs.
+- **Diagnostic logs:** Plain-text daily logs are retained indefinitely unless you delete them. They may contain raw and filtered transcripts, paths, settings and model metadata, and exception details.
+- **Clipboard and paste:** MurmurKey replaces the current clipboard contents and does not restore them. The transcript is marked so Windows excludes it from clipboard history (Win+V) and cloud clipboard sync. If paste fails, the transcript is still saved in history. Paste uses simulated `Ctrl+V`; a successful paste status means the operation returned successfully, not that the focused app accepted or displayed the text.
+- **Time-saved estimate:** The dashboard estimates `max(0, words / 40 * 60 - elapsed seconds)` for each result. Totals cover retained history, not lifetime use.
+
+</details>
+<details>
+<summary>Run tests</summary>
+
+Run the Windows-targeted tests from Windows or WSL with the Windows .NET SDK:
+
+```powershell
+dotnet test tests\WindowsPtt.Tests\WindowsPtt.Tests.csproj
+```
+
+</details>

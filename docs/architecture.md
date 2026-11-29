@@ -24,6 +24,7 @@ Current durable locations:
 
 - Settings: `%LocalAppData%\MurmurKey\settings.json`
 - Logs: `%LocalAppData%\MurmurKey\Logs`
+- Transcript history: `%LocalAppData%\MurmurKey\history.json` (latest 500 results)
 - Models: `%LocalAppData%\MurmurKey\Models`
 - Runtime: `%LocalAppData%\MurmurKey\Runtime`
 - Makefile installation: `%LocalAppData%\MurmurKey\App`
@@ -36,6 +37,8 @@ Current strengths:
 - Cancelled transcription terminates the process tree.
 - Partial model/runtime/transcript/audio artifacts have cleanup paths.
 - A failed serialized operation releases its gate for later dictation.
+
+The Windows Forms dashboard presents local history, search, copy, status, and estimated typing time saved. Closing it leaves the tray application running. History writes replace the JSON file through a temporary file; dashboard totals cover retained records only.
 
 ## Boundaries to introduce before capability growth
 

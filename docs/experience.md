@@ -30,6 +30,18 @@
 | Blocking failure | Explain missing permission/device/disk/runtime and direct remediation |
 | Shutting down | Stop capture, cancel work, preserve recoverable data, then exit |
 
+## Current state feedback
+
+- The tray icon carries a corner badge per activity (none when ready; red
+  listening; blue preparing or transcribing; orange needs attention), and the
+  tooltip names the state, so color is never the only cue.
+- The dashboard status band shows the same state as a colored dot and text. The
+  dot pulses while listening unless Windows animation effects are turned off.
+  The band is a polite live region for screen readers.
+- History rows use relative dates ("Today", "Yesterday"); the transcript detail
+  shows the exact local time and offset. Rows that were not pasted are marked
+  in amber text.
+
 ## Current behavior that needs a product decision
 
 - A quick press under 100 ms is ignored silently except for logs.
@@ -39,7 +51,7 @@
   insertion time.
 - Transcripts, including accepted text, are written to plaintext diagnostic
   logs.
-- No user-facing history or recovery record exists after a failed insertion.
+- The dashboard retains the latest 500 accepted transcripts, including failed paste attempts, with search and copy actions. This is not crash recovery for in-flight work.
 - All recognized lines are flattened into one line.
 
 Each behavior may be intentional, configurable, or replaced, but it should not

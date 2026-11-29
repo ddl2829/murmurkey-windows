@@ -14,6 +14,8 @@ Implemented:
 - Selectable Whisper models and advanced engine settings.
 - Marker filtering, whitespace normalization, clipboard paste, notifications,
   and daily logs.
+- Dashboard with searchable transcript history (latest 500), copy, clear-all,
+  word totals, and a time-saved estimate.
 - Application-lifetime cancellation, child-process termination, temporary-file
   cleanup, orderly shutdown, and recovery of serialized processing after
   failure.
@@ -21,7 +23,8 @@ Implemented:
   `win-x64` publishing.
 
 Known baseline limitations are catalogued in
-[requirements.md](requirements.md) and [experience.md](experience.md).
+[requirements.md](requirements.md) and [experience.md](experience.md). Open
+findings from the latest code audit are in [audit.md](audit.md).
 
 ## Decision queue
 

@@ -68,13 +68,13 @@ implementation is considered complete.
 
 | Capability | Status | Requirement outline |
 | --- | --- | --- |
-| Dictation history | Planned | Searchable unencrypted local transcript records enabled by default, retained for 30 days unless configured otherwise, with status, export, and deletion; do not store source-app identity. |
+| Dictation history | Partial | Implemented: searchable local list of the latest 500 transcripts with paste status, copy, and clear-all (no expiry or export yet). Target: searchable unencrypted local transcript records enabled by default, retained for 30 days unless configured otherwise, with status, export, and deletion; do not store source-app identity. |
 | Audio retention | Not a product goal | Audio is never retained as history; temporary audio survives only as long as active processing or recovery requires it. |
 | Scratchpad/voice notes | Planned | Dictate without a target field; organize, search, edit, copy, and export. |
 | File transcription | Planned | Audio/video import, queueing, progress, cancellation, formats, timestamps, and diarization. |
 | Meeting capture | Planned | Device/system audio policy, consent indicators, speaker handling, and exports. |
 | Export/API/CLI | Planned | Plain text, Markdown, JSON, captions, automation hooks, and stable schemas. |
-| Statistics | Planned | Words, duration, speed, latency, corrections, and local-only analytics controls. |
+| Statistics | Partial | Implemented: dashboard word totals and time-saved estimate. Target: words, duration, speed, latency, corrections, and local-only analytics controls. |
 
 ## 6. Writing commands and automation
 
@@ -90,7 +90,7 @@ implementation is considered complete.
 
 | Capability | Status | Requirement outline |
 | --- | --- | --- |
-| Tray application | Implemented | Settings, config file, logs folder, and exit actions. |
+| Tray application | Implemented | Open dashboard (menu or double-click), settings, config file, logs folder, and exit actions. |
 | First-run onboarding | Planned | Microphone permission/test, model choice/size, shortcut practice, privacy summary, and successful trial dictation. |
 | Recording overlay | Planned | Optional movable/minimal UI with state, waveform, cancel, elapsed time, and accessible text. |
 | Download manager | Planned | Progress, pause/cancel/retry, disk requirements, checksums, and actionable errors. |

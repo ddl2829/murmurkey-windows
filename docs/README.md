@@ -15,6 +15,7 @@ release commitment or a statement that it is implemented.
 | [privacy-security.md](privacy-security.md) | Data inventory, threat considerations, privacy choices, and retention |
 | [competitive-landscape.md](competitive-landscape.md) | Competitor capabilities and implications for MurmurKey |
 | [plan.md](plan.md) | Workstreams, dependencies, open decisions, and documentation gaps |
+| [audit.md](audit.md) | Open findings from the latest code audit that need a decision or larger work |
 
 ## Status vocabulary
 

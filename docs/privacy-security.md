@@ -12,9 +12,12 @@ Verified against the current code:
 - Logs include paths, settings/model metadata, raw transcripts, filtered
   transcripts, and exception details.
 - Accepted text replaces the Windows clipboard and is pasted into the currently
-  focused application.
-- There is no account, telemetry, cloud transcription, transcript database, or
-  deliberate audio history in the current implementation.
+  focused application. The clipboard data carries `CanIncludeInClipboardHistory`
+  and `CanUploadToCloudClipboard` set to 0, so Windows clipboard history and
+  cloud clipboard sync skip it. The dashboard's manual copy action does not set
+  these formats.
+- The latest 500 accepted transcripts are retained in plaintext `history.json` under `%LocalAppData%\MurmurKey`, with timestamps, elapsed time, and paste status. Clear history removes these records but does not remove diagnostic logs.
+- There is no account, telemetry, cloud transcription, or deliberate audio history in the current implementation.
 
 ## Local/offline product invariant
 
@@ -35,6 +38,8 @@ enterprise-policy reporting. Optional update checks must be explicit,
 disableable, and replaceable by fully offline manual installation.
 
 ## Transcript and audio storage decision
+
+Current history uses a 500-result cap, search, copy, and confirmed clear-all. The duration-based retention and other controls below are product requirements, not shipped behavior.
 
 Local transcript history is enabled by default. Users must be able to search,
 export, selectively delete, clear, and configure retention for that history.
