@@ -10,7 +10,7 @@ if errorlevel 1 (
   goto failed
 )
 if /i "%~1"=="--check" goto checked
-echo Runs the Windows-targeted cancellation and recovery tests.
+echo Runs the MurmurKey unit and Windows-targeted cancellation/recovery tests.
 echo.
 dotnet test tests\WindowsPtt.Tests\WindowsPtt.Tests.csproj
 if errorlevel 1 goto failed

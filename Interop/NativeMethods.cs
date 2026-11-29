@@ -11,9 +11,6 @@ internal static class NativeMethods
     public const int WM_SYSKEYDOWN = 0x0104;
     public const int WM_SYSKEYUP = 0x0105;
 
-    public const int INPUT_KEYBOARD = 1;
-    public const uint KEYEVENTF_KEYUP = 0x0002;
-
     public const int VK_CONTROL = 0x11;
     public const int VK_LCONTROL = 0xA2;
     public const int VK_RCONTROL = 0xA3;
@@ -23,7 +20,8 @@ internal static class NativeMethods
     public const int VK_MENU = 0x12;
     public const int VK_LMENU = 0xA4;
     public const int VK_RMENU = 0xA5;
-    public const ushort VK_V = 0x56;
+    public const int VK_LWIN = 0x5B;
+    public const int VK_RWIN = 0x5C;
 
     public delegate nint LowLevelKeyboardProc(int nCode, nuint wParam, nint lParam);
 
@@ -33,30 +31,6 @@ internal static class NativeMethods
         public uint vkCode;
         public uint scanCode;
         public uint flags;
-        public uint time;
-        public nuint dwExtraInfo;
-    }
-
-    [StructLayout(LayoutKind.Sequential)]
-    public struct INPUT
-    {
-        public uint type;
-        public InputUnion U;
-    }
-
-    [StructLayout(LayoutKind.Explicit)]
-    public struct InputUnion
-    {
-        [FieldOffset(0)]
-        public KEYBDINPUT ki;
-    }
-
-    [StructLayout(LayoutKind.Sequential)]
-    public struct KEYBDINPUT
-    {
-        public ushort wVk;
-        public ushort wScan;
-        public uint dwFlags;
         public uint time;
         public nuint dwExtraInfo;
     }
@@ -76,9 +50,6 @@ internal static class NativeMethods
 
     [DllImport("user32.dll")]
     public static extern short GetAsyncKeyState(int vKey);
-
-    [DllImport("user32.dll", SetLastError = true)]
-    public static extern uint SendInput(uint nInputs, INPUT[] pInputs, int cbSize);
 
     public static bool IsKeyDown(int virtualKey)
     {

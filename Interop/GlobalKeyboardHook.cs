@@ -33,16 +33,24 @@ public sealed class GlobalKeyboardHook : IDisposable
             var keyboardData = Marshal.PtrToStructure<NativeMethods.KbdLlHookStruct>(lParam);
             var args = new GlobalKeyEventArgs((int)keyboardData.vkCode);
 
-            switch ((int)wParam)
+            try
             {
-                case NativeMethods.WM_KEYDOWN:
-                case NativeMethods.WM_SYSKEYDOWN:
-                    KeyDown?.Invoke(this, args);
-                    break;
-                case NativeMethods.WM_KEYUP:
-                case NativeMethods.WM_SYSKEYUP:
-                    KeyUp?.Invoke(this, args);
-                    break;
+                switch ((int)wParam)
+                {
+                    case NativeMethods.WM_KEYDOWN:
+                    case NativeMethods.WM_SYSKEYDOWN:
+                        KeyDown?.Invoke(this, args);
+                        break;
+                    case NativeMethods.WM_KEYUP:
+                    case NativeMethods.WM_SYSKEYUP:
+                        KeyUp?.Invoke(this, args);
+                        break;
+                }
+            }
+            catch (Exception ex)
+            {
+                // An exception escaping a low-level hook callback terminates the process.
+                Debug.WriteLine($"Keyboard hook handler failed: {ex}");
             }
         }
 

@@ -5,9 +5,16 @@ public sealed class AppLogger
     private readonly object _sync = new();
 
     public AppLogger()
+        : this(Path.Combine(
+            Environment.GetFolderPath(Environment.SpecialFolder.LocalApplicationData),
+            "MurmurKey",
+            "Logs"))
     {
-        var appData = Environment.GetFolderPath(Environment.SpecialFolder.LocalApplicationData);
-        DirectoryPath = Path.Combine(appData, "MurmurKey", "Logs");
+    }
+
+    internal AppLogger(string directoryPath)
+    {
+        DirectoryPath = directoryPath;
         Directory.CreateDirectory(DirectoryPath);
     }
 
@@ -33,7 +40,15 @@ public sealed class AppLogger
         var line = $"{DateTime.Now:yyyy-MM-dd HH:mm:ss.fff} [{level}] {message}{Environment.NewLine}";
         lock (_sync)
         {
-            File.AppendAllText(CurrentLogPath, line);
+            try
+            {
+                File.AppendAllText(CurrentLogPath, line);
+            }
+            catch (Exception ex) when (ex is IOException or UnauthorizedAccessException)
+            {
+                // Logging is best-effort; a locked or unwritable log must not crash the
+                // keyboard hook or hide the error being reported.
+            }
         }
     }
 }

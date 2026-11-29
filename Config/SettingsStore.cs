@@ -10,15 +10,25 @@ public sealed class SettingsStore
     };
 
     public SettingsStore()
+        : this(Path.Combine(Environment.GetFolderPath(Environment.SpecialFolder.LocalApplicationData), "MurmurKey"))
     {
-        var appData = Environment.GetFolderPath(Environment.SpecialFolder.LocalApplicationData);
-        DirectoryPath = Path.Combine(appData, "MurmurKey");
+    }
+
+    internal SettingsStore(string directoryPath)
+    {
+        DirectoryPath = directoryPath;
         FilePath = Path.Combine(DirectoryPath, "settings.json");
     }
 
     public string DirectoryPath { get; }
 
     public string FilePath { get; }
+
+    /// <summary>Set when the last <see cref="Load"/> found an unreadable file and fell back to defaults.</summary>
+    public Exception? LoadError { get; private set; }
+
+    /// <summary>Where the unreadable settings file was preserved, if <see cref="LoadError"/> is set.</summary>
+    public string? PreservedCorruptFilePath { get; private set; }
 
     public AppSettings Load()
     {
@@ -31,13 +41,18 @@ public sealed class SettingsStore
             return defaults;
         }
 
+        LoadError = null;
+        PreservedCorruptFilePath = null;
         try
         {
             var json = File.ReadAllText(FilePath);
-            return JsonSerializer.Deserialize<AppSettings>(json, JsonOptions) ?? new AppSettings();
+            return JsonSerializer.Deserialize<AppSettings>(json, JsonOptions)
+                ?? throw new JsonException("Settings file is empty or null.");
         }
-        catch
+        catch (Exception ex) when (ex is JsonException or IOException or UnauthorizedAccessException)
         {
+            LoadError = ex;
+            PreservedCorruptFilePath = PreserveUnreadableFile();
             return new AppSettings();
         }
     }
@@ -46,6 +61,22 @@ public sealed class SettingsStore
     {
         Directory.CreateDirectory(DirectoryPath);
         var json = JsonSerializer.Serialize(settings, JsonOptions);
-        File.WriteAllText(FilePath, json);
+        var tempPath = FilePath + ".tmp";
+        File.WriteAllText(tempPath, json);
+        File.Move(tempPath, FilePath, overwrite: true);
+    }
+
+    private string? PreserveUnreadableFile()
+    {
+        try
+        {
+            var backupPath = $"{FilePath}.corrupt-{DateTime.Now:yyyyMMdd-HHmmss}";
+            File.Copy(FilePath, backupPath, overwrite: true);
+            return backupPath;
+        }
+        catch (Exception ex) when (ex is IOException or UnauthorizedAccessException)
+        {
+            return null;
+        }
     }
 }

@@ -27,4 +27,12 @@
   <ItemGroup>
     <EmbeddedResource Include="Assets/tray-icon.ico" LogicalName="MurmurKey.Assets.tray-icon.ico" />
   </ItemGroup>
+
+  <ItemGroup>
+    <Compile Remove="tests/**/*.cs" />
+  </ItemGroup>
+
+  <ItemGroup>
+    <InternalsVisibleTo Include="WindowsPtt.Tests" />
+  </ItemGroup>
 </Project>

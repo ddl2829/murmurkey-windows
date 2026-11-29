@@ -7,10 +7,17 @@ public sealed class WhisperModelDownloader
 {
     private static readonly HttpClient HttpClient = new();
     private readonly AppLogger _logger;
+    private readonly HttpClient _httpClient;
 
     public WhisperModelDownloader(AppLogger logger)
+        : this(logger, HttpClient)
+    {
+    }
+
+    internal WhisperModelDownloader(AppLogger logger, HttpClient httpClient)
     {
         _logger = logger;
+        _httpClient = httpClient;
     }
 
     public async Task<ModelAvailabilityResult> EnsureModelExistsAsync(AppSettings settings, CancellationToken cancellationToken)
@@ -39,23 +46,29 @@ public sealed class WhisperModelDownloader
         var url = WhisperModelCatalog.GetDownloadUrl(selectedModel);
         _logger.Info($"Downloading Whisper model '{selectedModel}' from '{url}' to '{modelPath}'.");
 
-        using var response = await HttpClient.GetAsync(url, HttpCompletionOption.ResponseHeadersRead, cancellationToken);
-        response.EnsureSuccessStatusCode();
-
-        await using (var source = await response.Content.ReadAsStreamAsync(cancellationToken))
-        await using (var target = File.Create(tempPath))
+        try
         {
-            await source.CopyToAsync(target, cancellationToken);
-        }
+            using var response = await _httpClient.GetAsync(url, HttpCompletionOption.ResponseHeadersRead, cancellationToken);
+            response.EnsureSuccessStatusCode();
 
-        if (File.Exists(modelPath))
+            await using (var source = await response.Content.ReadAsStreamAsync(cancellationToken))
+            await using (var target = File.Create(tempPath))
+            {
+                await source.CopyToAsync(target, cancellationToken);
+            }
+
+            cancellationToken.ThrowIfCancellationRequested();
+            File.Move(tempPath, modelPath, overwrite: true);
+            _logger.Info($"Whisper model '{selectedModel}' downloaded successfully.");
+            return new ModelAvailabilityResult(selectedModel, modelPath, Downloaded: true);
+        }
+        finally
         {
-            File.Delete(modelPath);
+            if (File.Exists(tempPath))
+            {
+                File.Delete(tempPath);
+            }
         }
-
-        File.Move(tempPath, modelPath);
-        _logger.Info($"Whisper model '{selectedModel}' downloaded successfully.");
-        return new ModelAvailabilityResult(selectedModel, modelPath, Downloaded: true);
     }
 }
 

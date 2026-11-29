@@ -27,28 +27,7 @@ public static partial class TranscriptFilter
         return !string.IsNullOrWhiteSpace(filtered) && AlphaNumericRegex().IsMatch(filtered);
     }
 
-    private static bool IsMarkerOnlyLine(string line)
-    {
-        var normalized = line.Trim();
-        if (normalized.Length == 0)
-        {
-            return true;
-        }
-
-        var marker = GetMarkerLabel(normalized);
-        if (marker is null)
-        {
-            return false;
-        }
-
-        var cleaned = marker.Trim();
-        if (cleaned.Length == 0)
-        {
-            return true;
-        }
-
-        return true;
-    }
+    private static bool IsMarkerOnlyLine(string line) => GetMarkerLabel(line) is not null;
 
     private static string? GetMarkerLabel(string value)
     {

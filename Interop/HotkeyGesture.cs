@@ -95,6 +95,41 @@ public sealed class HotkeyGesture
         return NativeMethods.IsKeyDown((int)Key);
     }
 
+    /// <summary>Friendly label for users, e.g. "Right Ctrl" or "Ctrl + Shift + D".</summary>
+    public string ToDisplayString()
+    {
+        var parts = new List<string>();
+        if (Control)
+        {
+            parts.Add("Ctrl");
+        }
+
+        if (Shift)
+        {
+            parts.Add("Shift");
+        }
+
+        if (Alt)
+        {
+            parts.Add("Alt");
+        }
+
+        parts.Add(Key switch
+        {
+            Keys.LControlKey => "Left Ctrl",
+            Keys.RControlKey => "Right Ctrl",
+            Keys.LShiftKey => "Left Shift",
+            Keys.RShiftKey => "Right Shift",
+            Keys.LMenu => "Left Alt",
+            Keys.RMenu => "Right Alt",
+            Keys.Space => "Space",
+            Keys.Return => "Enter",
+            _ => Key.ToString()
+        });
+        return string.Join(" + ", parts);
+    }
+
+    /// <summary>Serialized form stored in settings.json and accepted by <see cref="Parse"/>.</summary>
     public override string ToString()
     {
         var parts = new List<string>();
