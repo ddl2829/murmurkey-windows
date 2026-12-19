@@ -14,10 +14,11 @@ public sealed class RecordingSession : IDisposable
     private readonly object _audioSync = new();
     private bool _disposed;
 
-    public RecordingSession(int sampleRate, int channels)
+    public RecordingSession(int deviceNumber, int sampleRate, int channels)
     {
         _waveIn = new WaveInEvent
         {
+            DeviceNumber = deviceNumber,
             WaveFormat = new WaveFormat(sampleRate, channels)
         };
         _waveIn.DataAvailable += OnDataAvailable;

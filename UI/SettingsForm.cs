@@ -17,6 +17,7 @@ public sealed class SettingsForm : Form
 
     private readonly TextBox _whisperExeTextBox;
     private readonly ComboBox _modelComboBox;
+    private readonly ComboBox _microphoneComboBox;
     private readonly TextBox _whisperModelTextBox;
     private readonly CheckBox _autoDownloadCheckbox;
     private readonly TextBox _argumentsTextBox;
@@ -75,6 +76,16 @@ public sealed class SettingsForm : Form
         };
         _modelComboBox.Items.AddRange(WhisperModelCatalog.All.Cast<object>().ToArray());
         _modelComboBox.SelectedItem = WhisperModelCatalog.Normalize(settings.SelectedModel);
+        _microphoneComboBox = new ComboBox
+        {
+            DropDownStyle = ComboBoxStyle.DropDownList,
+            Width = 360,
+            BackColor = Color.White,
+            ForeColor = Ink,
+            AccessibleName = "Microphone",
+            Margin = Padding.Empty
+        };
+        LoadMicrophones(settings.MicrophoneName);
         _whisperModelTextBox = CreateTextBox(settings.WhisperModelPath, "Recognition model file path");
         _autoDownloadCheckbox = new CheckBox
         {
@@ -153,7 +164,7 @@ public sealed class SettingsForm : Form
             AutoSize = true,
             AutoSizeMode = AutoSizeMode.GrowAndShrink,
             ColumnCount = 2,
-            RowCount = 9,
+            RowCount = 10,
             BackColor = Paper,
             Margin = Padding.Empty,
             Padding = Padding.Empty,
@@ -169,11 +180,12 @@ public sealed class SettingsForm : Form
 
         AddSection(fields, 0, "PUSH TO TALK");
         AddField(fields, 1, "Shortcut", CreateHotkeyPanel());
-        AddField(fields, 2, "Live preview", CreateLivePreviewPanel());
-        AddSection(fields, 3, "RECOGNITION");
-        AddField(fields, 4, "Speech model", CreateModelPanel());
-        AddSection(fields, 5, "DICTIONARY");
-        AddField(fields, 6, "Corrections", CreateDictionaryPanel());
+        AddField(fields, 2, "Microphone", CreateMicrophonePanel());
+        AddField(fields, 3, "Live preview", CreateLivePreviewPanel());
+        AddSection(fields, 4, "RECOGNITION");
+        AddField(fields, 5, "Speech model", CreateModelPanel());
+        AddSection(fields, 6, "DICTIONARY");
+        AddField(fields, 7, "Corrections", CreateDictionaryPanel());
 
         var advancedToggle = new CheckBox
         {
@@ -185,7 +197,7 @@ public sealed class SettingsForm : Form
             AccessibleDescription = "Show or hide engine paths, command arguments, and audio settings.",
             Margin = new Padding(0, 14, 0, 8)
         };
-        fields.Controls.Add(advancedToggle, 0, 7);
+        fields.Controls.Add(advancedToggle, 0, 8);
         fields.SetColumnSpan(advancedToggle, 2);
 
         var advancedFields = new TableLayoutPanel
@@ -215,7 +227,7 @@ public sealed class SettingsForm : Form
         AddField(advancedFields, 6, "Sample rate (Hz)", _sampleRateInput);
         AddField(advancedFields, 7, "Audio channels", _channelsInput);
         advancedFields.Visible = false;
-        fields.Controls.Add(advancedFields, 0, 8);
+        fields.Controls.Add(advancedFields, 0, 9);
         fields.SetColumnSpan(advancedFields, 2);
         advancedToggle.CheckedChanged += (_, _) => advancedFields.Visible = advancedToggle.Checked;
 
@@ -266,6 +278,7 @@ public sealed class SettingsForm : Form
         WhisperArgumentsTemplate = _argumentsTextBox.Text.Trim(),
         ThreadCount = (int)_threadCountInput.Value,
         Hotkey = _hotkey.ToString(),
+        MicrophoneName = (_microphoneComboBox.SelectedItem as MicrophoneChoice)?.Name ?? string.Empty,
         SampleRate = (int)_sampleRateInput.Value,
         Channels = (int)_channelsInput.Value,
         LivePreview = _livePreviewCheckbox.Checked,
@@ -392,6 +405,78 @@ public sealed class SettingsForm : Form
         panel.Controls.Add(shortcutRow, 0, 0);
         panel.Controls.Add(CreateHelperLabel("Hold this shortcut while speaking. Press Esc to cancel capture.\nDouble-press it for hands-free: MurmurKey keeps listening until you press it again,\nand Right Alt adds a screenshot of the focused window at that point in the text."), 0, 1);
         return panel;
+    }
+
+    private void LoadMicrophones(string selectedName)
+    {
+        var selected = new MicrophoneChoice(string.Empty, "Windows default microphone");
+        _microphoneComboBox.Items.Clear();
+        _microphoneComboBox.Items.Add(selected);
+        IReadOnlyList<string> names;
+        try
+        {
+            names = MicrophoneCatalog.GetNames();
+        }
+        catch (Exception)
+        {
+            names = [];
+        }
+
+        foreach (var name in names.Distinct(StringComparer.OrdinalIgnoreCase))
+        {
+            var choice = new MicrophoneChoice(name, name);
+            _microphoneComboBox.Items.Add(choice);
+            if (string.Equals(name, selectedName, StringComparison.OrdinalIgnoreCase))
+            {
+                selected = choice;
+            }
+        }
+
+        if (selectedName.Length > 0 && selected.Name.Length == 0)
+        {
+            // Keep a saved microphone that is unplugged right now instead of silently dropping it.
+            selected = new MicrophoneChoice(selectedName, $"{selectedName} (not connected)");
+            _microphoneComboBox.Items.Add(selected);
+        }
+
+        _microphoneComboBox.SelectedItem = selected;
+    }
+
+    private Control CreateMicrophonePanel()
+    {
+        var panel = new TableLayoutPanel
+        {
+            Dock = DockStyle.Fill,
+            AutoSize = true,
+            AutoSizeMode = AutoSizeMode.GrowAndShrink,
+            ColumnCount = 1,
+            RowCount = 2,
+            BackColor = Paper,
+            Margin = new Padding(0, 2, 0, 2)
+        };
+        panel.RowStyles.Add(new RowStyle(SizeType.AutoSize));
+        panel.RowStyles.Add(new RowStyle(SizeType.AutoSize));
+        var row = new FlowLayoutPanel
+        {
+            Dock = DockStyle.Fill,
+            AutoSize = true,
+            WrapContents = true,
+            BackColor = Paper,
+            Margin = Padding.Empty
+        };
+        var refresh = CreateButton("Refresh");
+        refresh.AccessibleName = "Refresh microphone list";
+        refresh.Click += (_, _) => LoadMicrophones((_microphoneComboBox.SelectedItem as MicrophoneChoice)?.Name ?? string.Empty);
+        row.Controls.Add(_microphoneComboBox);
+        row.Controls.Add(refresh);
+        panel.Controls.Add(row, 0, 0);
+        panel.Controls.Add(CreateHelperLabel("If the chosen microphone is unplugged, MurmurKey records with the Windows default."), 0, 1);
+        return panel;
+    }
+
+    private sealed record MicrophoneChoice(string Name, string Label)
+    {
+        public override string ToString() => Label;
     }
 
     private Control CreateLivePreviewPanel()

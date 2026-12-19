@@ -12,7 +12,7 @@ implementation is considered complete.
 | Tap-to-toggle dictation | Partial | Double-press starts hands-free recording and the next press ends it; 30-minute timeout. No cancel gesture yet. |
 | Separate cancel shortcut | Planned | Discard or preserve the current audio according to an explicit recovery policy. |
 | Multiple shortcuts/modes | Planned | Bind different gestures to dictation profiles, commands, notes, or languages. |
-| Microphone selection | Planned | Enumerate devices, test input, remember selection, and recover from device removal. |
+| Microphone selection | Partial | Settings lists recording devices and remembers the choice by name; an unplugged choice falls back to the Windows default with a notice. Input testing is absent. |
 | Input level and waveform | Planned | Accessible live feedback for silence, clipping, and wrong-device diagnosis. |
 | Voice activity detection | Planned | Trim silence and optionally start/stop hands-free without losing intentional pauses. |
 | Long-form recording | Planned | No arbitrary short-utterance assumption; pause/resume, duration, and interruption recovery. |

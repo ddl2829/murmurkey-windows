@@ -22,6 +22,9 @@ public sealed class AppSettings
 
     public string Hotkey { get; set; } = "RControlKey";
 
+    /// <summary>Recording device name as Windows reports it; empty uses the Windows default microphone.</summary>
+    public string MicrophoneName { get; set; } = string.Empty;
+
     public int SampleRate { get; set; } = 16000;
 
     public int Channels { get; set; } = 1;
@@ -46,6 +49,7 @@ public sealed class AppSettings
             WhisperArgumentsTemplate = WhisperArgumentsTemplate,
             ThreadCount = ThreadCount,
             Hotkey = Hotkey,
+            MicrophoneName = MicrophoneName,
             SampleRate = SampleRate,
             Channels = Channels,
             LivePreview = LivePreview,

@@ -229,7 +229,7 @@ public sealed class TrayAppContext : ApplicationContext
             _settings = ValidateSettings(form.UpdatedSettings);
             _dictionary = new TranscriptDictionary(_settings.Dictionary);
             _settingsStore.Save(_settings);
-            _logger.Info($"Settings saved. hotkey='{_settings.Hotkey}', selected_model='{_settings.SelectedModel}', model_path='{_settings.WhisperModelPath}', auto_download={_settings.AutoDownloadModel}, live_preview={_settings.LivePreview}, dictionary_rules={_settings.Dictionary.Count}");
+            _logger.Info($"Settings saved. hotkey='{_settings.Hotkey}', selected_model='{_settings.SelectedModel}', model_path='{_settings.WhisperModelPath}', auto_download={_settings.AutoDownloadModel}, microphone='{_settings.MicrophoneName}', live_preview={_settings.LivePreview}, dictionary_rules={_settings.Dictionary.Count}");
             if (_dashboard is { IsDisposed: false }) _dashboard.SetHotkey(GetCurrentHotkey().ToDisplayString());
             ShowStatus($"Settings saved. Hold {GetCurrentHotkey().ToDisplayString()} to dictate.", balloon: true);
             _applicationLifetime.Track(EnsureModelReadyAsync(announceReady: false));
@@ -425,7 +425,14 @@ public sealed class TrayAppContext : ApplicationContext
         RecordingSession? recording = null;
         try
         {
-            recording = new RecordingSession(_settings.SampleRate, _settings.Channels);
+            var deviceNumber = MicrophoneCatalog.Resolve(MicrophoneCatalog.GetNames(), _settings.MicrophoneName, out var microphoneFound);
+            if (!microphoneFound)
+            {
+                _logger.Info($"Selected microphone is not connected; using the Windows default. microphone='{_settings.MicrophoneName}'");
+                ShowStatus($"\"{_settings.MicrophoneName}\" is not connected, so the Windows default microphone is recording.", balloon: true);
+            }
+
+            recording = new RecordingSession(deviceNumber, _settings.SampleRate, _settings.Channels);
             recording.Stopped += OnRecordingStopped;
             recording.Start();
         }
@@ -465,7 +472,7 @@ public sealed class TrayAppContext : ApplicationContext
 
         dictation.StartPreview();
         _maxRecordingTimer.Start();
-        _logger.Info($"Recording started. hands_free={handsFree}, sample_rate={_settings.SampleRate}, channels={_settings.Channels}, live_preview={_settings.LivePreview}");
+        _logger.Info($"Recording started. hands_free={handsFree}, microphone='{(_settings.MicrophoneName.Length > 0 ? _settings.MicrophoneName : "Windows default")}', sample_rate={_settings.SampleRate}, channels={_settings.Channels}, live_preview={_settings.LivePreview}");
         UpdateTray(() => _notifyIcon.Text = "MurmurKey - Recording");
         _soundPlayer.PlayListeningCue();
     }
@@ -756,6 +763,7 @@ public sealed class TrayAppContext : ApplicationContext
             settings.Hotkey = new AppSettings().Hotkey;
         }
 
+        settings.MicrophoneName = settings.MicrophoneName?.Trim() ?? string.Empty;
         settings.Dictionary = (settings.Dictionary ?? new()).Where(entry => entry is not null && !string.IsNullOrWhiteSpace(entry.Heard)).ToList();
         foreach (var entry in settings.Dictionary)
         {
