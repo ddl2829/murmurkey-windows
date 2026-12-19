@@ -127,7 +127,8 @@ public sealed class WhisperServer : IDisposable
         }
     }
 
-    public async Task<string> TranscribeAsync(string wavPath, int audioContext, CancellationToken cancellationToken)
+    /// <param name="prompt">Names and terms for Whisper to expect; empty for none.</param>
+    public async Task<string> TranscribeAsync(string wavPath, int audioContext, string prompt, CancellationToken cancellationToken)
     {
         var baseUri = _baseUri ?? throw new InvalidOperationException("whisper-server is not running.");
         using var content = new MultipartFormDataContent();
@@ -135,6 +136,11 @@ public sealed class WhisperServer : IDisposable
         content.Add(new StreamContent(file), "file", Path.GetFileName(wavPath));
         content.Add(new StringContent("json"), "response_format");
         content.Add(new StringContent("0.0"), "temperature");
+        if (prompt.Length > 0)
+        {
+            content.Add(new StringContent(prompt), "prompt");
+        }
+
         if (audioContext > 0)
         {
             content.Add(new StringContent(audioContext.ToString(CultureInfo.InvariantCulture)), "audio_ctx");

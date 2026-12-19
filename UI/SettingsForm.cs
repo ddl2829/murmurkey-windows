@@ -30,6 +30,9 @@ public sealed class SettingsForm : Form
     private readonly Label _hotkeyLabel;
     private readonly CheckBox _livePreviewCheckbox;
     private readonly DictionaryEditor _dictionaryEditor;
+    private readonly CheckBox _spokenCommandsCheckbox;
+    private readonly CheckBox _wakePhraseCheckbox;
+    private readonly TextBox _vocabularyTextBox;
     private List<DictionaryEntry> _dictionary;
     private HotkeyGesture _hotkey;
     private bool _capturingHotkey;
@@ -81,7 +84,13 @@ public sealed class SettingsForm : Form
         _keepModelLoadedCheckbox = CreateCheckBox("Keep the model loaded for faster results", settings.KeepModelLoaded,
             "Keep the speech model loaded for faster transcription");
 
-        _dictionaryEditor = new DictionaryEditor(settings.Dictionary, ColumnWidth, listHeight: 388);
+        _dictionaryEditor = new DictionaryEditor(settings.Dictionary, ColumnWidth, listHeight: 390);
+        _spokenCommandsCheckbox = CreateCheckBox("Act on \"new line\", \"new paragraph\", and \"scratch that\"", settings.SpokenCommands,
+            "Act on the spoken commands new line, new paragraph, and scratch that");
+        _wakePhraseCheckbox = CreateCheckBox("Start hands-free dictation when I say \"start transcription\"", settings.WakePhrase,
+            "Start hands-free dictation when I say start transcription");
+        _vocabularyTextBox = CreateTextBox(string.Join(", ", settings.Vocabulary), "Names and terms for Whisper to expect, separated by commas");
+        _vocabularyTextBox.PlaceholderText = "Kubernetes, Priya, PostgreSQL";
 
         _whisperExeTextBox = CreateTextBox(settings.WhisperExecutablePath, "Whisper CLI executable path");
         _whisperModelTextBox = CreateTextBox(settings.WhisperModelPath, "Recognition model file path");
@@ -134,6 +143,8 @@ public sealed class SettingsForm : Form
             "If this microphone is unplugged, MurmurKey records with the Windows default.");
         AddField(left, "Live preview", _livePreviewCheckbox);
         left.Controls.Add(WithMargin(Helper("Transcribes in the background while you speak, which keeps the CPU busy."), new Padding(0, 2, 0, 0)));
+        AddField(left, "Wake phrase", _wakePhraseCheckbox);
+        left.Controls.Add(WithMargin(Helper("Say \"stop transcription\" or press the shortcut to finish. While idle, MurmurKey keeps the microphone open and transcribes anything said nearby to listen for the phrase, which uses CPU whenever someone talks. Nothing it hears is saved."), new Padding(0, 2, 0, 0)));
         AddSection(left, "Recognition");
         AddField(left, "Speech model", _modelComboBox);
         left.Controls.Add(WithMargin(_autoDownloadCheckbox, new Padding(0, 12, 0, 0)));
@@ -145,6 +156,8 @@ public sealed class SettingsForm : Form
         AddSection(right, "Dictionary", first: true);
         right.Controls.Add(WithMargin(Helper("Fix words Whisper keeps getting wrong. Corrections match whole words in any capitalization; leave \"Replace with\" empty to remove a word, such as \"um\"."), new Padding(0, 14, 0, 14)));
         right.Controls.Add(_dictionaryEditor);
+        AddField(right, "Names and terms", Shell(_vocabularyTextBox),
+            "Separate with commas. Whisper is told to expect these, so it spells them your way; every \"Replace with\" above is included too.");
 
         var engine = Column(ColumnWidth);
         AddSection(engine, "Whisper engine", first: true);
@@ -168,6 +181,9 @@ public sealed class SettingsForm : Form
         }
 
         audio.Controls.Add(numbers);
+        AddSection(audio, "Editing");
+        AddField(audio, "Spoken commands", _spokenCommandsCheckbox);
+        audio.Controls.Add(WithMargin(Helper("Say \"new line\" or \"new paragraph\" to break the text, or \"scratch that\" to delete the sentence you just said. Leave this off if you dictate these phrases literally."), new Padding(0, 2, 0, 0)));
 
         var general = Row(left, right);
         var advanced = Row(engine, audio);
@@ -244,6 +260,9 @@ public sealed class SettingsForm : Form
         SampleRate = (int)_sampleRateInput.Value,
         Channels = (int)_channelsInput.Value,
         LivePreview = _livePreviewCheckbox.Checked,
+        SpokenCommands = _spokenCommandsCheckbox.Checked,
+        WakePhrase = _wakePhraseCheckbox.Checked,
+        Vocabulary = VocabularyPrompt.ParseTerms(_vocabularyTextBox.Text),
         Dictionary = _dictionary
     };
 

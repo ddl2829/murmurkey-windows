@@ -38,6 +38,15 @@ public sealed class AppSettings
     /// <summary>Corrections applied to every transcript before it is pasted.</summary>
     public List<DictionaryEntry> Dictionary { get; set; } = new();
 
+    /// <summary>Names and terms passed to Whisper as a hint, so it spells them this way.</summary>
+    public List<string> Vocabulary { get; set; } = new();
+
+    /// <summary>Act on "new line", "new paragraph", and "scratch that" in dictated text.</summary>
+    public bool SpokenCommands { get; set; }
+
+    /// <summary>Listen between dictations for "start transcription", which starts hands-free dictation.</summary>
+    public bool WakePhrase { get; set; }
+
     [JsonIgnore]
     public HotkeyGesture ParsedHotkey => HotkeyGesture.Parse(Hotkey);
 
@@ -57,7 +66,10 @@ public sealed class AppSettings
             SampleRate = SampleRate,
             Channels = Channels,
             LivePreview = LivePreview,
-            Dictionary = Dictionary.Select(entry => new DictionaryEntry { Heard = entry.Heard, Replacement = entry.Replacement }).ToList()
+            Dictionary = Dictionary.Select(entry => new DictionaryEntry { Heard = entry.Heard, Replacement = entry.Replacement }).ToList(),
+            Vocabulary = Vocabulary.ToList(),
+            SpokenCommands = SpokenCommands,
+            WakePhrase = WakePhrase
         };
     }
 }

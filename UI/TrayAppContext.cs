@@ -43,6 +43,8 @@ public sealed class TrayAppContext : ApplicationContext
     private TranscriptionOverlay? _overlay;
     private TranscriptDictionary _dictionary;
     private DictationSession? _dictation;
+    private WakeWordListener? _wakeListener;
+    private bool _modelReady;
     private bool _hotkeyActive;
     private bool _ignoreHotkeyUntilRelease;
     private long _hotkeyPressedAt;
@@ -133,6 +135,7 @@ public sealed class TrayAppContext : ApplicationContext
         {
             _disposed = true;
             _applicationLifetime.Dispose();
+            StopWakeListener();
             _transcriber.Dispose();
             _exitSignalRegistration.Unregister(null);
             _exitSignal.Dispose();
@@ -230,7 +233,8 @@ public sealed class TrayAppContext : ApplicationContext
             _settings = ValidateSettings(form.UpdatedSettings);
             _dictionary = new TranscriptDictionary(_settings.Dictionary);
             _settingsStore.Save(_settings);
-            _logger.Info($"Settings saved. hotkey='{_settings.Hotkey}', selected_model='{_settings.SelectedModel}', model_path='{_settings.WhisperModelPath}', auto_download={_settings.AutoDownloadModel}, microphone='{_settings.MicrophoneName}', keep_model_loaded={_settings.KeepModelLoaded}, live_preview={_settings.LivePreview}, dictionary_rules={_settings.Dictionary.Count}");
+            _logger.Info($"Settings saved. hotkey='{_settings.Hotkey}', selected_model='{_settings.SelectedModel}', model_path='{_settings.WhisperModelPath}', auto_download={_settings.AutoDownloadModel}, microphone='{_settings.MicrophoneName}', keep_model_loaded={_settings.KeepModelLoaded}, live_preview={_settings.LivePreview}, dictionary_rules={_settings.Dictionary.Count}, vocabulary_terms={_settings.Vocabulary.Count}, spoken_commands={_settings.SpokenCommands}, wake_phrase={_settings.WakePhrase}");
+            StopWakeListener();
             if (_dashboard is { IsDisposed: false }) _dashboard.SetHotkey(GetCurrentHotkey().ToDisplayString());
             ShowStatus($"Settings saved. Hold {GetCurrentHotkey().ToDisplayString()} to dictate.", balloon: true);
             _applicationLifetime.Track(EnsureModelReadyAsync(announceReady: false));
@@ -407,7 +411,7 @@ public sealed class TrayAppContext : ApplicationContext
         StartRecording(handsFree: true);
     }
 
-    private void StartRecording(bool handsFree)
+    private void StartRecording(bool handsFree, string? wakePrefix = null)
     {
         DisposePendingRecordingStart();
 
@@ -423,6 +427,8 @@ public sealed class TrayAppContext : ApplicationContext
             return;
         }
 
+        // The listener would hear the dictation itself; it resumes once this clip is handled.
+        StopWakeListener();
         RecordingSession? recording = null;
         try
         {
@@ -448,10 +454,19 @@ public sealed class TrayAppContext : ApplicationContext
             _ignoreHotkeyUntilRelease = true;
             _logger.Error("Could not start recording.", ex);
             ShowError($"Could not start the microphone. Check that one is connected and that microphone access is allowed in Windows privacy settings. ({ex.Message})");
+            UpdateWakeListener();
             return;
         }
 
-        var dictation = new DictationSession(recording, handsFree, _settings.Clone(), _transcriber, _dictionary, _logger, _applicationLifetime.Token);
+        var dictation = new DictationSession(recording, handsFree, _settings.Clone(), _transcriber, _dictionary, _logger, _applicationLifetime.Token, wakePrefix);
+        dictation.StopPhraseHeard += () => UpdateTray(() =>
+        {
+            if (ReferenceEquals(_dictation, dictation) && !dictation.Discard)
+            {
+                _logger.Info("Stop phrase heard. Stopping hands-free recording.");
+                StopRecording();
+            }
+        });
         dictation.PreviewChanged += text => UpdateTray(() =>
         {
             if (ReferenceEquals(_dictation, dictation)) Overlay.SetPreview(text);
@@ -462,8 +477,10 @@ public sealed class TrayAppContext : ApplicationContext
         if (handsFree)
         {
             var screenshotHint = GetCurrentHotkey().Key == Keys.RMenu ? string.Empty : " · Right Alt: screenshot";
-            DashboardStatus($"Hands-free listening... Press {hotkeyName} to finish.", AppActivity.Listening);
-            Overlay.ShowState(AppActivity.Listening, "Hands-free listening", $"Press {hotkeyName} to finish{screenshotHint}");
+            var finish = wakePrefix is null ? $"Press {hotkeyName} to finish" : $"Say \"stop transcription\" or press {hotkeyName} to finish";
+            DashboardStatus($"Hands-free listening... {finish}.", AppActivity.Listening);
+            Overlay.ShowState(AppActivity.Listening, "Hands-free listening", finish + screenshotHint);
+            if (wakePrefix is { Length: > 0 }) Overlay.SetPreview(wakePrefix);
         }
         else
         {
@@ -476,6 +493,64 @@ public sealed class TrayAppContext : ApplicationContext
         _logger.Info($"Recording started. hands_free={handsFree}, microphone='{(_settings.MicrophoneName.Length > 0 ? _settings.MicrophoneName : "Windows default")}', sample_rate={_settings.SampleRate}, channels={_settings.Channels}, live_preview={_settings.LivePreview}");
         UpdateTray(() => _notifyIcon.Text = "MurmurKey - Recording");
         _soundPlayer.PlayListeningCue();
+    }
+
+    /// <summary>
+    /// Runs the wake phrase listener only while it is enabled, the model is ready, and MurmurKey is
+    /// idle: not recording and not transcribing a clip.
+    /// </summary>
+    private void UpdateWakeListener()
+    {
+        var shouldListen = _settings.WakePhrase && _modelReady && !_shutdownStarted && !_disposed
+            && _dictation is null && _pendingRecordingStart is null && !_transcriptionGate.IsBusy;
+        if (!shouldListen)
+        {
+            StopWakeListener();
+            return;
+        }
+
+        if (_wakeListener is not null)
+        {
+            return;
+        }
+
+        try
+        {
+            var deviceNumber = MicrophoneCatalog.Resolve(MicrophoneCatalog.GetNames(), _settings.MicrophoneName, out _);
+            // Vocabulary hints are left out: they are for dictation and could be misheard as the phrase.
+            var settings = _settings.Clone();
+            settings.Vocabulary = new();
+            settings.Dictionary = new();
+            var listener = new WakeWordListener(deviceNumber, (path, token) => _transcriber.TranscribeAsync(settings, path, token, verbose: false), _logger);
+            listener.Detected += after => UpdateTray(() => OnWakePhrase(listener, after));
+            listener.Start();
+            _wakeListener = listener;
+            _logger.Info("Listening for the wake phrase.");
+        }
+        catch (Exception ex)
+        {
+            _logger.Error("Could not start listening for the wake phrase.", ex);
+            ShowStatus("Could not listen for \"start transcription\". Check the microphone.", balloon: true, activity: AppActivity.Attention);
+        }
+    }
+
+    private void StopWakeListener()
+    {
+        if (_wakeListener is null) return;
+        _wakeListener.Dispose();
+        _wakeListener = null;
+        _logger.Info("Stopped listening for the wake phrase.");
+    }
+
+    private void OnWakePhrase(WakeWordListener listener, string after)
+    {
+        if (!ReferenceEquals(_wakeListener, listener) || _dictation is not null || _pendingRecordingStart is not null || _transcriptionGate.IsBusy)
+        {
+            return;
+        }
+
+        _logger.Info("Wake phrase heard. Starting hands-free recording.");
+        StartRecording(handsFree: true, wakePrefix: after);
     }
 
     private TranscriptionOverlay Overlay => _overlay is { IsDisposed: false } ? _overlay : _overlay = new TranscriptionOverlay();
@@ -600,6 +675,8 @@ public sealed class TrayAppContext : ApplicationContext
             _startHandsFreeWhenStopped = false;
             StartHandsFree();
         }
+
+        UpdateWakeListener();
     }
 
     private async Task ProcessRecordingAsync(DictationSession dictation)
@@ -690,6 +767,7 @@ public sealed class TrayAppContext : ApplicationContext
             {
                 // A new recording may already own the overlay.
                 if (_dictation is null) _overlay?.HideOverlay();
+                UpdateWakeListener();
             });
         }
     }
@@ -771,6 +849,7 @@ public sealed class TrayAppContext : ApplicationContext
             entry.Replacement ??= string.Empty;
         }
 
+        settings.Vocabulary = VocabularyPrompt.ParseTerms(string.Join(',', settings.Vocabulary ?? new()));
         settings.SampleRate = Math.Clamp(settings.SampleRate, 8000, 48000);
         settings.Channels = Math.Clamp(settings.Channels, 1, 2);
         settings.ThreadCount = Math.Clamp(settings.ThreadCount, 1, 64);
@@ -856,6 +935,11 @@ public sealed class TrayAppContext : ApplicationContext
             }
 
             await _transcriber.WarmUpAsync(_settings.Clone(), _applicationLifetime.Token);
+            UpdateTray(() =>
+            {
+                _modelReady = true;
+                UpdateWakeListener();
+            });
 
             var ready = $"Ready. Hold {GetCurrentHotkey().ToDisplayString()} to dictate.";
             if (announceReady)

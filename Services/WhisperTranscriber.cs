@@ -61,7 +61,7 @@ public sealed class WhisperTranscriber : IDisposable
             {
                 var started = Stopwatch.GetTimestamp();
                 var audioContext = WhisperServer.GetAudioContext(GetDuration(inputPath));
-                var text = (await _server.TranscribeAsync(inputPath, audioContext, cancellationToken)).Trim();
+                var text = (await _server.TranscribeAsync(inputPath, audioContext, VocabularyPrompt.Build(settings.Vocabulary, settings.Dictionary), cancellationToken)).Trim();
                 if (verbose)
                 {
                     _logger.Info($"whisper-server completed. transcript_length={text.Length}, audio_ctx={audioContext}, elapsed_ms={Stopwatch.GetElapsedTime(started).TotalMilliseconds:N0}");
@@ -93,6 +93,12 @@ public sealed class WhisperTranscriber : IDisposable
             .Replace("{input}", inputPath, StringComparison.Ordinal)
             .Replace("{threads}", settings.ThreadCount.ToString(), StringComparison.Ordinal)
             .Replace("{output_base}", outputBase, StringComparison.Ordinal);
+        var prompt = VocabularyPrompt.Build(settings.Vocabulary, settings.Dictionary);
+        if (prompt.Length > 0 && !arguments.Contains("--prompt", StringComparison.Ordinal))
+        {
+            // The prompt never contains quotes, so it can be quoted as-is.
+            arguments += $" --prompt \"{prompt}\"";
+        }
 
         var startInfo = new ProcessStartInfo
         {

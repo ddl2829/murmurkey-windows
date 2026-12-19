@@ -17,7 +17,7 @@ implementation is considered complete.
 | Voice activity detection | Planned | Trim silence and optionally start/stop hands-free without losing intentional pauses. |
 | Long-form recording | Planned | No arbitrary short-utterance assumption; pause/resume, duration, and interruption recovery. |
 | Audio format configuration | Partial | Sample rate and channels are configurable; compatibility guidance and validation are absent. |
-| Wake phrase | Planned | Optional local activation with false-positive, privacy, and battery targets. |
+| Wake phrase | Partial | Opt-in: "start transcription" starts hands-free dictation and "stop transcription" ends it, recognized locally by Whisper on utterances cut by a level detector. No false-positive measurements, battery targets, or custom phrase yet. |
 
 ## 2. Speech recognition
 
@@ -31,7 +31,7 @@ implementation is considered complete.
 | Translation | Planned | Source/target language controls and preservation requirements. |
 | Speaker separation | Planned | File/meeting workflows with diarization and speaker correction. |
 | Timestamps | Planned | Segment/word timestamps for history, exports, captions, and media transcription. |
-| Specialized vocabulary | Partial | Dictionary of heard → written corrections, edited as a list in Settings (whole word, case-insensitive, single pass). Phrase biasing and import/export are absent. |
+| Specialized vocabulary | Partial | Dictionary of heard → written corrections, edited as a list in Settings (whole word, case-insensitive, single pass). Names and terms, plus every correction's replacement, are passed to Whisper as a prompt for phrase biasing. Import/export is absent. |
 | Personal adaptation | Planned | Learn from explicit corrections with opt-in storage and reset/export controls. |
 
 ## 3. Text shaping and voice editing
@@ -40,8 +40,8 @@ implementation is considered complete.
 | --- | --- | --- |
 | Silence/marker suppression | Implemented | Marker-only bracketed or parenthesized lines are not pasted. |
 | Whitespace normalization | Implemented | Transcript lines are flattened into a single normalized line. |
-| Punctuation and paragraph policy | Decision required | Define verbatim versus cleaned text, spoken punctuation, paragraph commands, and formatting preservation. |
-| Self-correction handling | Planned | Support phrases such as “scratch that” without deleting legitimate content. |
+| Punctuation and paragraph policy | Partial | Opt-in "new line" and "new paragraph" commands. Still to decide: verbatim versus cleaned text, spoken punctuation, and formatting preservation. |
+| Self-correction handling | Partial | Opt-in "scratch that" deletes the unfinished sentence, or the previous one when nothing new was said. Off by default because it cannot tell a literal use apart. |
 | Profanity policy | Planned | User-controlled filtering; never silently alter content without a documented setting. |
 | Replacements | Planned | Deterministic word/phrase substitutions with preview, ordering, and escaping rules. |
 | Snippets/templates | Planned | Voice-triggered reusable text, variables, dates, clipboard values, and safe secrets handling. |

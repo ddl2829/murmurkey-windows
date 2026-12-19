@@ -28,8 +28,14 @@ public sealed class DictationSession : IDisposable
     private Task _previewLoop = Task.CompletedTask;
     private string _earlierPreview = string.Empty;
     private string _currentPreview = string.Empty;
+    private readonly string _wakePrefix = string.Empty;
+    private int _stopPhraseRaised;
 
-    public DictationSession(RecordingSession recording, bool handsFree, AppSettings settings, WhisperTranscriber transcriber, TranscriptDictionary dictionary, AppLogger logger, CancellationToken lifetime)
+    /// <param name="wakePrefix">
+    /// For a dictation started by the wake phrase, whatever was said after the phrase in the same
+    /// breath (null otherwise). It starts the transcript, and "stop transcription" ends it.
+    /// </param>
+    public DictationSession(RecordingSession recording, bool handsFree, AppSettings settings, WhisperTranscriber transcriber, TranscriptDictionary dictionary, AppLogger logger, CancellationToken lifetime, string? wakePrefix = null)
     {
         Recording = recording;
         HandsFree = handsFree;
@@ -38,7 +44,20 @@ public sealed class DictationSession : IDisposable
         _dictionary = dictionary;
         _logger = logger;
         _previewCancellation = CancellationTokenSource.CreateLinkedTokenSource(lifetime);
+        if (wakePrefix is not null)
+        {
+            StartedByWakePhrase = true;
+            var prefix = Polish(wakePrefix);
+            // Words said right after the phrase start the text, so they start a sentence.
+            _wakePrefix = _earlierPreview = prefix.Length > 0 ? char.ToUpper(prefix[0]) + prefix[1..] : prefix;
+        }
     }
+
+    /// <summary>True when the wake phrase started this dictation; saying "stop transcription" then ends it.</summary>
+    public bool StartedByWakePhrase { get; }
+
+    /// <summary>Raised once, from a background thread, when the stop phrase is heard.</summary>
+    public event Action? StopPhraseHeard;
 
     public RecordingSession Recording { get; }
 
@@ -65,7 +84,8 @@ public sealed class DictationSession : IDisposable
 
     public void StartPreview()
     {
-        if (_settings.LivePreview)
+        // A wake-phrase dictation needs the running transcription to hear "stop transcription".
+        if (_settings.LivePreview || StartedByWakePhrase)
         {
             _previewLoop = Task.Run(() => RunPreviewAsync(_previewCancellation.Token));
         }
@@ -127,7 +147,8 @@ public sealed class DictationSession : IDisposable
             start = end;
         }
 
-        return TranscriptComposer.Compose(segments, screenshots.Select(screenshot => screenshot.Path).ToList(), _dictionary);
+        var text = TranscriptComposer.Compose(segments, screenshots.Select(screenshot => screenshot.Path).ToList(), _dictionary, _settings.SpokenCommands);
+        return StartedByWakePhrase ? JoinPreview(_wakePrefix, WakePhrase.TrimAtStop(text)) : text;
     }
 
     /// <summary>
@@ -170,7 +191,13 @@ public sealed class DictationSession : IDisposable
                 var started = Stopwatch.GetTimestamp();
                 var raw = await TranscribeRangeAsync(chunkStart, end, verbose: false, cancellationToken);
                 lastEnd = end;
-                var text = TranscriptFilter.TryGetPasteableText(raw, out var filtered) ? _dictionary.Apply(filtered) : string.Empty;
+                var text = Polish(raw);
+                if (StartedByWakePhrase && WakePhrase.ContainsStop(text))
+                {
+                    text = WakePhrase.TrimAtStop(text);
+                    if (Interlocked.Exchange(ref _stopPhraseRaised, 1) == 0) StopPhraseHeard?.Invoke();
+                }
+
                 var preview = JoinPreview(committed, text);
                 if (ShouldCommitChunk(chunkStart, end))
                 {
@@ -189,7 +216,7 @@ public sealed class DictationSession : IDisposable
                     _currentPreview = preview;
                 }
 
-                PreviewChanged?.Invoke(GetPreview());
+                if (_settings.LivePreview) PreviewChanged?.Invoke(GetPreview());
 
                 var remaining = PreviewMinimumPeriod - Stopwatch.GetElapsedTime(started);
                 if (remaining > TimeSpan.Zero)
@@ -205,6 +232,13 @@ public sealed class DictationSession : IDisposable
         {
             _logger.Error("Live preview stopped after an error; the final transcript is unaffected.", ex);
         }
+    }
+
+    /// <summary>Filters, corrects, and applies spoken commands to recognized text, as the final pass does.</summary>
+    private string Polish(string raw)
+    {
+        var text = TranscriptFilter.TryGetPasteableText(raw, out var filtered) ? _dictionary.Apply(filtered) : string.Empty;
+        return _settings.SpokenCommands ? SpokenCommands.Apply(text) : text;
     }
 
     private bool ShouldCommitChunk(long start, long end)
