@@ -1,4 +1,4 @@
-﻿using System.Drawing;
+using System.Drawing;
 using System.Windows.Forms;
 using WindowsPtt.Services;
 
@@ -6,20 +6,12 @@ namespace WindowsPtt.UI;
 
 public sealed class DashboardForm : Form
 {
-    private static readonly Color Canvas = Color.FromArgb(247, 246, 240);
-    private static readonly Color Surface = Color.FromArgb(255, 255, 252);
-    private static readonly Color Ink = Color.FromArgb(40, 46, 43);
-    private static readonly Color Forest = Color.FromArgb(34, 82, 62);
-    private static readonly Color Muted = Color.FromArgb(91, 108, 98);
-    private static readonly Color Sage = Color.FromArgb(229, 239, 231);
-    private static readonly Color Border = Color.FromArgb(198, 211, 201);
+    // Spacing on a 4 px grid, in 96-DPI pixels; fixed row and column sizes are rescaled per monitor.
+    private const int Gutter = 24;
+    private const int Gap = 16;
 
     private readonly DictationHistory _history;
-    private readonly TableLayoutPanel _workspace;
-    private readonly TableLayoutPanel _layout;
-    private readonly Label _tagline;
-    private readonly Panel _historySurface;
-    private readonly TableLayoutPanel _transcriptPane;
+    private readonly List<(TableLayoutStyle Style, float Size)> _fixedSizes = new();
     private readonly Label _resultCount;
     private readonly Label _status;
     private readonly Panel _statusBand;
@@ -42,8 +34,8 @@ public sealed class DashboardForm : Form
     private readonly Button _clearSearch;
     private readonly Button _copy;
     private readonly Button _clearHistory;
-    private readonly Font _rowMetaFont = new("Segoe UI", 9, FontStyle.Bold);
-    private readonly Font _rowPreviewFont = new("Segoe UI", 9);
+    private readonly Font _rowMetaFont = Theme.Semibold(9);
+    private readonly Font _rowPreviewFont = Theme.Regular(9.5f);
     private readonly Action<Exception> _onError;
 
     public DashboardForm(DictationHistory history, Action settings, Action<Exception> onError)
@@ -52,50 +44,51 @@ public sealed class DashboardForm : Form
         _onError = onError;
         Text = "MurmurKey • Your voice, in flow";
         Icon = AppIconLoader.LoadTrayIcon();
-        BackColor = Canvas;
-        ForeColor = Ink;
-        Font = new Font("Segoe UI", 10);
+        BackColor = Theme.Canvas;
+        ForeColor = Theme.Ink;
+        Font = Theme.Regular(10);
+        AutoScaleDimensions = new SizeF(96F, 96F);
         AutoScaleMode = AutoScaleMode.Dpi;
-        ClientSize = new Size(1000, 860);
-        MinimumSize = new Size(720, 700);
+        ClientSize = new Size(1000, 820);
+        MinimumSize = new Size(840, 640);
         StartPosition = FormStartPosition.CenterScreen;
 
-        var layout = _layout = new TableLayoutPanel
+        var layout = new TableLayoutPanel
         {
             Dock = DockStyle.Fill,
-            Padding = new Padding(22, 18, 22, 18),
+            Padding = new Padding(Gutter, 20, Gutter, Gutter),
             ColumnCount = 1,
-            RowCount = 8,
-            BackColor = Canvas
+            BackColor = Theme.Canvas
         };
         layout.ColumnStyles.Add(new ColumnStyle(SizeType.Percent, 100));
-        foreach (var height in new[] { 50, 30, 60, 90, 30, 42 })
-            layout.RowStyles.Add(new RowStyle(SizeType.Absolute, height));
-        layout.RowStyles.Add(new RowStyle(SizeType.Percent, 100));
-        layout.RowStyles.Add(new RowStyle(SizeType.Absolute, 44));
+        AddRows(layout, 60, Gap, 48, Gap, 92, Gap + 8, -1);
         Controls.Add(layout);
 
-        var header = new TableLayoutPanel { Dock = DockStyle.Fill, ColumnCount = 2, RowCount = 1 };
-        header.RowStyles.Add(new RowStyle(SizeType.Percent, 100));
+        // Header: name and tagline on the left, Settings on the right, centered on the pair.
+        var header = new TableLayoutPanel { Dock = DockStyle.Fill, ColumnCount = 2, RowCount = 2, Margin = Padding.Empty };
         header.ColumnStyles.Add(new ColumnStyle(SizeType.Percent, 100));
-        header.ColumnStyles.Add(new ColumnStyle(SizeType.Absolute, 120));
-        header.Controls.Add(Label("MurmurKey", 24, FontStyle.Bold, Forest), 0, 0);
-        header.Controls.Add(Button("&Settings", (_, _) => settings()), 1, 0);
+        header.ColumnStyles.Add(new ColumnStyle(SizeType.AutoSize));
+        AddRows(header, 36, -1);
+        header.Controls.Add(new FlushLabel("MurmurKey", Theme.Semibold(20), Theme.Ink) { TextAlign = ContentAlignment.BottomLeft }, 0, 0);
+        header.Controls.Add(new FlushLabel("Your voice, in flow.", Theme.Regular(10.5f), Theme.Muted) { TextAlign = ContentAlignment.TopLeft }, 0, 1);
+        var settingsButton = Theme.Button("&Settings");
+        settingsButton.Anchor = AnchorStyles.Right;
+        settingsButton.Click += (_, _) => settings();
+        header.Controls.Add(settingsButton, 1, 0);
+        header.SetRowSpan(settingsButton, 2);
         layout.Controls.Add(header, 0, 0);
-        _tagline = Label("Your voice, in flow.", 13, FontStyle.Regular, Muted);
-        layout.Controls.Add(_tagline, 0, 1);
 
-        _status = Label("Ready", 10, FontStyle.Bold, Forest);
-        _status.BackColor = Sage;
-        _status.Padding = new Padding(4, 4, 12, 4);
-        _status.AccessibleName = "Application status";
-        _status.AccessibleRole = AccessibleRole.StatusBar;
-        _status.LiveSetting = System.Windows.Forms.Automation.AutomationLiveSetting.Polite;
-        _status.AccessibleDescription = "Current recording and transcription status.";
+        _statusBand = new Panel { Dock = DockStyle.Fill, BackColor = Theme.AccentSoft, Margin = Padding.Empty };
+        _status = new FlushLabel("Ready", Theme.Semibold(10), Color.FromArgb(11, 85, 104))
+        {
+            AccessibleName = "Application status",
+            AccessibleRole = AccessibleRole.StatusBar,
+            LiveSetting = System.Windows.Forms.Automation.AutomationLiveSetting.Polite,
+            AccessibleDescription = "Current recording and transcription status."
+        };
         // A state dot beside the status text: steady for most states, gently pulsing while listening.
-        _statusIndicator = new Panel { Dock = DockStyle.Left, Width = 34, BackColor = Sage, AccessibleRole = AccessibleRole.None };
+        _statusIndicator = new Panel { Dock = DockStyle.Left, Width = 44, AccessibleRole = AccessibleRole.None };
         _statusIndicator.Paint += PaintStatusIndicator;
-        _statusBand = new Panel { Dock = DockStyle.Fill, BackColor = Sage, Margin = new Padding(0) };
         _statusBand.Controls.Add(_status);
         _statusBand.Controls.Add(_statusIndicator);
         layout.Controls.Add(_statusBand, 0, 2);
@@ -112,57 +105,66 @@ public sealed class DashboardForm : Form
         _wordsValue = wordsCard.Value;
         _savedValue = savedCard.Value;
         _dictationsValue = dictationsCard.Value;
-        var stats = new TableLayoutPanel { Dock = DockStyle.Fill, ColumnCount = 3, RowCount = 1, BackColor = Canvas };
+        var stats = new TableLayoutPanel { Dock = DockStyle.Fill, ColumnCount = 5, RowCount = 1, Margin = Padding.Empty };
         stats.RowStyles.Add(new RowStyle(SizeType.Percent, 100));
-        for (var i = 0; i < 3; i++)
-            stats.ColumnStyles.Add(new ColumnStyle(SizeType.Percent, 33.333f));
+        stats.ColumnStyles.Add(new ColumnStyle(SizeType.Percent, 33.333f));
+        AddColumn(stats, Gap);
+        stats.ColumnStyles.Add(new ColumnStyle(SizeType.Percent, 33.333f));
+        AddColumn(stats, Gap);
+        stats.ColumnStyles.Add(new ColumnStyle(SizeType.Percent, 33.333f));
         stats.Controls.Add(wordsCard.Panel, 0, 0);
-        stats.Controls.Add(savedCard.Panel, 1, 0);
-        stats.Controls.Add(dictationsCard.Panel, 2, 0);
-        layout.Controls.Add(stats, 0, 3);
+        stats.Controls.Add(savedCard.Panel, 2, 0);
+        stats.Controls.Add(dictationsCard.Panel, 4, 0);
+        layout.Controls.Add(stats, 0, 4);
 
-        var historyHeading = new TableLayoutPanel { Dock = DockStyle.Fill, ColumnCount = 2, RowCount = 1 };
-        historyHeading.ColumnStyles.Add(new ColumnStyle(SizeType.Percent, 100));
-        historyHeading.ColumnStyles.Add(new ColumnStyle(SizeType.Absolute, 240));
+        // Workspace: history on the left, the selected transcript on the right. Both columns share
+        // one grid, so headings, toolbars, panes, and footers line up across them.
+        var workspace = new TableLayoutPanel { Dock = DockStyle.Fill, ColumnCount = 3, Margin = Padding.Empty };
+        workspace.ColumnStyles.Add(new ColumnStyle(SizeType.Percent, 44));
+        AddColumn(workspace, Gutter);
+        workspace.ColumnStyles.Add(new ColumnStyle(SizeType.Percent, 56));
+        AddRows(workspace, 24, 10, 34, 12, -1, 12, 34);
+        layout.Controls.Add(workspace, 0, 6);
+
+        var historyHeading = new TableLayoutPanel { Dock = DockStyle.Fill, ColumnCount = 2, RowCount = 1, Margin = Padding.Empty };
         historyHeading.RowStyles.Add(new RowStyle(SizeType.Percent, 100));
-        historyHeading.Controls.Add(Label("RECENT DICTATIONS", 10, FontStyle.Bold, Forest), 0, 0);
-        _resultCount = Label("Latest 500 on this device", 9, FontStyle.Regular, Muted);
-        _resultCount.TextAlign = ContentAlignment.MiddleRight;
+        historyHeading.ColumnStyles.Add(new ColumnStyle(SizeType.Percent, 50));
+        historyHeading.ColumnStyles.Add(new ColumnStyle(SizeType.Percent, 50));
+        historyHeading.Controls.Add(new FlushLabel("Recent dictations", Theme.Semibold(11), Theme.Ink), 0, 0);
+        _resultCount = new FlushLabel("", Theme.Regular(9), Theme.Muted) { TextAlign = ContentAlignment.MiddleRight };
         historyHeading.Controls.Add(_resultCount, 1, 0);
-        layout.Controls.Add(historyHeading, 0, 4);
+        workspace.Controls.Add(historyHeading, 0, 0);
 
-        var searchRow = new TableLayoutPanel { Dock = DockStyle.Fill, ColumnCount = 2, RowCount = 1, BackColor = Canvas };
-        searchRow.RowStyles.Add(new RowStyle(SizeType.Percent, 100));
-        searchRow.ColumnStyles.Add(new ColumnStyle(SizeType.Percent, 100));
-        searchRow.ColumnStyles.Add(new ColumnStyle(SizeType.Absolute, 90));
         _search = new TextBox
         {
-            Dock = DockStyle.Fill,
             PlaceholderText = "Search your dictations",
             AccessibleName = "Search dictations",
             AccessibleDescription = "Filter saved dictations by transcript text.",
-            BorderStyle = BorderStyle.FixedSingle,
-            BackColor = Surface,
-            ForeColor = Ink,
-            Margin = new Padding(0, 2, 8, 2),
             TabIndex = 0
         };
         _search.TextChanged += (_, _) => RefreshResults();
-        searchRow.Controls.Add(_search, 0, 0);
-        _clearSearch = Button("Clear", (_, _) => ClearSearch());
+        _clearSearch = Theme.Button("Clear");
         _clearSearch.AccessibleName = "Clear search";
         _clearSearch.Enabled = false;
-        searchRow.Controls.Add(_clearSearch, 1, 0);
-        layout.Controls.Add(searchRow, 0, 5);
+        _clearSearch.Dock = DockStyle.Fill;
+        _clearSearch.Click += (_, _) => ClearSearch();
+        var searchRow = new TableLayoutPanel { Dock = DockStyle.Fill, ColumnCount = 3, RowCount = 1, Margin = Padding.Empty };
+        searchRow.RowStyles.Add(new RowStyle(SizeType.Percent, 100));
+        searchRow.ColumnStyles.Add(new ColumnStyle(SizeType.Percent, 100));
+        AddColumn(searchRow, 8);
+        AddColumn(searchRow, 80);
+        searchRow.Controls.Add(new InputShell(_search), 0, 0);
+        searchRow.Controls.Add(_clearSearch, 2, 0);
+        workspace.Controls.Add(searchRow, 0, 2);
 
-        _historySurface = new Panel { Dock = DockStyle.Fill, BackColor = Surface, BorderStyle = BorderStyle.FixedSingle, Margin = new Padding(0) };
+        var historySurface = new BorderPanel();
         _results = new ListBox
         {
             Dock = DockStyle.Fill,
             IntegralHeight = false,
             BorderStyle = BorderStyle.None,
-            BackColor = Surface,
-            ForeColor = Ink,
+            BackColor = Theme.Surface,
+            ForeColor = Theme.Ink,
             DrawMode = DrawMode.OwnerDrawFixed,
             ItemHeight = 64,
             DisplayMember = nameof(HistoryRow.Caption),
@@ -172,85 +174,81 @@ public sealed class DashboardForm : Form
         };
         _results.DrawItem += DrawResult;
         _results.SelectedIndexChanged += (_, _) => ShowSelection();
-        _historyEmpty = Label("", 11, FontStyle.Regular, Muted);
-        _historyEmpty.TextAlign = ContentAlignment.MiddleCenter;
-        _historyEmpty.Padding = new Padding(24, 12, 24, 12);
-        _historyEmpty.BackColor = Surface;
-        _historyEmpty.AccessibleName = "History search results";
-        _historySurface.Controls.Add(_results);
-        _historySurface.Controls.Add(_historyEmpty);
-        _workspace = new TableLayoutPanel { Dock = DockStyle.Fill, ColumnCount = 2, RowCount = 1, Margin = Padding.Empty, BackColor = Canvas };
-        _workspace.ColumnStyles.Add(new ColumnStyle(SizeType.Percent, 48));
-        _workspace.ColumnStyles.Add(new ColumnStyle(SizeType.Percent, 52));
-        _workspace.RowStyles.Add(new RowStyle(SizeType.Percent, 100));
-        _transcriptPane = new TableLayoutPanel { Dock = DockStyle.Fill, ColumnCount = 1, RowCount = 3, Margin = new Padding(14, 0, 0, 0), BackColor = Canvas };
-        _transcriptPane.ColumnStyles.Add(new ColumnStyle(SizeType.Percent, 100));
-        _transcriptPane.RowStyles.Add(new RowStyle(SizeType.Absolute, 62));
-        _transcriptPane.RowStyles.Add(new RowStyle(SizeType.Percent, 100));
-        _transcriptPane.RowStyles.Add(new RowStyle(SizeType.Absolute, 44));
-        _workspace.Controls.Add(_historySurface, 0, 0);
-        _workspace.Controls.Add(_transcriptPane, 1, 0);
-        layout.Controls.Add(_workspace, 0, 6);
+        _historyEmpty = new Label
+        {
+            Dock = DockStyle.Fill,
+            Font = Theme.Regular(10),
+            ForeColor = Theme.Muted,
+            BackColor = Theme.Surface,
+            TextAlign = ContentAlignment.MiddleCenter,
+            Padding = new Padding(24, 12, 24, 12),
+            AccessibleName = "History search results",
+            UseMnemonic = false
+        };
+        historySurface.Controls.Add(_results);
+        historySurface.Controls.Add(_historyEmpty);
+        workspace.Controls.Add(historySurface, 0, 4);
 
-        var detailHeading = new TableLayoutPanel { Dock = DockStyle.Fill, ColumnCount = 1, RowCount = 2, Margin = new Padding(0) };
-        detailHeading.RowStyles.Add(new RowStyle(SizeType.Percent, 46));
-        detailHeading.RowStyles.Add(new RowStyle(SizeType.Percent, 54));
-        _detailHeader = Label("TRANSCRIPT", 10, FontStyle.Bold, Forest);
-        _detailMetadata = Label("Select a dictation to read the full transcript.", 9, FontStyle.Regular, Muted);
-        _detailMetadata.AccessibleName = "Transcript metadata";
-        detailHeading.Controls.Add(_detailHeader, 0, 0);
-        detailHeading.Controls.Add(_detailMetadata, 0, 1);
-        _transcriptPane.Controls.Add(detailHeading, 0, 0);
+        var footnote = new FlushLabel("Time saved assumes 40 wpm typing, minus recording and processing time.", Theme.Regular(8.5f), Theme.Muted)
+        {
+            AccessibleDescription = "Time saved is an estimate based on typing at 40 words per minute minus dictation time."
+        };
+        workspace.Controls.Add(footnote, 0, 6);
+
+        _detailHeader = new FlushLabel("Transcript", Theme.Semibold(11), Theme.Ink);
+        workspace.Controls.Add(_detailHeader, 2, 0);
+        _detailMetadata = new FlushLabel("Select a dictation to read the full transcript.", Theme.Regular(9), Theme.Muted)
+        {
+            AccessibleName = "Transcript metadata"
+        };
+        workspace.Controls.Add(_detailMetadata, 2, 2);
 
         _detail = new TextBox
         {
             Dock = DockStyle.Fill,
             Multiline = true,
             ReadOnly = true,
-            ScrollBars = ScrollBars.Vertical,
             WordWrap = true,
-            BackColor = Surface,
-            ForeColor = Ink,
-            BorderStyle = BorderStyle.FixedSingle,
+            BackColor = Theme.Surface,
+            ForeColor = Theme.Ink,
+            Font = Theme.Regular(10.5f),
+            BorderStyle = BorderStyle.None,
             AccessibleName = "Full transcript",
             AccessibleDescription = "The complete text of the selected dictation. You can use Ctrl+C to copy selected text.",
             TabIndex = 2,
-            Margin = new Padding(0)
+            Margin = Padding.Empty
         };
-        _transcriptPane.Controls.Add(_detail, 0, 1);
+        Theme.ScrollBarsWhenNeeded(_detail);
+        var detailSurface = new BorderPanel { Padding = new Padding(14, 12, 4, 12) };
+        detailSurface.Controls.Add(_detail);
+        workspace.Controls.Add(detailSurface, 2, 4);
 
-        var actions = new FlowLayoutPanel
-        {
-            Dock = DockStyle.Fill,
-            FlowDirection = FlowDirection.LeftToRight,
-            WrapContents = false,
-            Padding = new Padding(0, 2, 0, 0),
-            Margin = new Padding(0),
-            BackColor = Canvas,
-            TabIndex = 3
-        };
-        _copy = Button("&Copy transcript", (_, _) => CopySelection(), primary: true);
+        var actions = new TableLayoutPanel { Dock = DockStyle.Fill, ColumnCount = 4, RowCount = 1, Margin = Padding.Empty, TabIndex = 3 };
+        actions.RowStyles.Add(new RowStyle(SizeType.Percent, 100));
+        actions.ColumnStyles.Add(new ColumnStyle(SizeType.AutoSize));
+        AddColumn(actions, 12);
+        actions.ColumnStyles.Add(new ColumnStyle(SizeType.Percent, 100));
+        actions.ColumnStyles.Add(new ColumnStyle(SizeType.AutoSize));
+        _copy = Theme.Button("&Copy transcript", primary: true);
         _copy.Enabled = false;
-        actions.Controls.Add(_copy);
-        _clearHistory = Button("C&lear history", (_, _) => ClearHistory());
-        actions.Controls.Add(_clearHistory);
-        _feedback = Label("", 9, FontStyle.Regular, Forest);
-        _feedback.AutoSize = true;
-        _feedback.Margin = new Padding(12, 9, 0, 0);
-        _feedback.AccessibleName = "Action feedback";
-        actions.Controls.Add(_feedback);
+        _copy.Dock = DockStyle.Fill;
+        _copy.Click += (_, _) => CopySelection();
+        actions.Controls.Add(_copy, 0, 0);
+        _feedback = new FlushLabel("", Theme.Regular(9), Theme.Accent) { AccessibleName = "Action feedback" };
+        actions.Controls.Add(_feedback, 2, 0);
+        _clearHistory = Theme.Button("C&lear history");
+        _clearHistory.Dock = DockStyle.Fill;
+        _clearHistory.Click += (_, _) => ClearHistory();
+        actions.Controls.Add(_clearHistory, 3, 0);
         _feedbackTimer.Tick += (_, _) =>
         {
             _feedbackTimer.Stop();
             _feedback.Text = "";
         };
-        _transcriptPane.Controls.Add(actions, 0, 2);
+        workspace.Controls.Add(actions, 2, 6);
 
-        var footnote = Label("Estimate: 40 wpm typing minus recording + processing. Totals cover saved history.", 9, FontStyle.Regular, Muted);
-        footnote.AccessibleDescription = "Time saved is an estimate based on typing at 40 words per minute minus dictation time.";
-        layout.Controls.Add(footnote, 0, 7);
-        Resize += (_, _) => ArrangeWorkspace();
-        ArrangeWorkspace();
+        ApplyScale();
+        SetStatus("Ready", AppActivity.Ready);
         RefreshResults();
         Shown += (_, _) =>
         {
@@ -258,39 +256,41 @@ public sealed class DashboardForm : Form
             Size = new Size(Math.Min(Width, area.Width), Math.Min(Height, area.Height));
             Location = new Point(Math.Clamp(Left, area.Left, Math.Max(area.Left, area.Right - Width)),
                 Math.Clamp(Top, area.Top, Math.Max(area.Top, area.Bottom - Height)));
-            UpdateRowHeight();
+            ApplyScale();
         };
-        DpiChanged += (_, _) => { UpdateRowHeight(); ArrangeWorkspace(); };
+        DpiChanged += (_, _) => ApplyScale();
     }
 
-    private void UpdateRowHeight() => _results.ItemHeight = (int)Math.Round(64 * DeviceDpi / 96d);
+    /// <summary>Adds rows of fixed 96-DPI heights; -1 adds a row that takes the remaining space.</summary>
+    private void AddRows(TableLayoutPanel table, params int[] heights)
+    {
+        table.RowCount = heights.Length;
+        foreach (var height in heights)
+        {
+            var style = height < 0 ? new RowStyle(SizeType.Percent, 100) : new RowStyle(SizeType.Absolute, height);
+            table.RowStyles.Add(style);
+            if (height >= 0) _fixedSizes.Add((style, height));
+        }
+    }
 
-    private void ArrangeWorkspace()
+    private void AddColumn(TableLayoutPanel table, int width)
+    {
+        var style = new ColumnStyle(SizeType.Absolute, width);
+        table.ColumnStyles.Add(style);
+        _fixedSizes.Add((style, width));
+    }
+
+    private void ApplyScale()
     {
         var scale = DeviceDpi / 96f;
-        var compact = ClientSize.Height < 760 * scale;
-        var rowHeights = compact ? new[] { 50, 0, 48, 82, 26, 36 } : new[] { 50, 30, 60, 90, 30, 42 };
-        _layout.SuspendLayout();
-        for (var index = 0; index < rowHeights.Length; index++)
-            _layout.RowStyles[index].Height = rowHeights[index] * scale;
-        _layout.RowStyles[7].Height = (compact ? 36 : 44) * scale;
-        _tagline.Visible = !compact;
-        _layout.ResumeLayout();
-        var stacked = ClientSize.Width < 900 * scale;
-        if (_workspace.ColumnCount == (stacked ? 1 : 2)) return;
-        _workspace.SuspendLayout();
-        _workspace.Controls.Remove(_transcriptPane);
-        _workspace.ColumnStyles.Clear();
-        _workspace.RowStyles.Clear();
-        _workspace.ColumnCount = stacked ? 1 : 2;
-        _workspace.RowCount = stacked ? 2 : 1;
-        _workspace.ColumnStyles.Add(new ColumnStyle(SizeType.Percent, stacked ? 100 : 48));
-        if (!stacked) _workspace.ColumnStyles.Add(new ColumnStyle(SizeType.Percent, 52));
-        _workspace.RowStyles.Add(new RowStyle(SizeType.Percent, stacked ? 45 : 100));
-        if (stacked) _workspace.RowStyles.Add(new RowStyle(SizeType.Percent, 55));
-        _transcriptPane.Margin = stacked ? new Padding(0, 8, 0, 0) : new Padding(14, 0, 0, 0);
-        _workspace.Controls.Add(_transcriptPane, stacked ? 0 : 1, stacked ? 1 : 0);
-        _workspace.ResumeLayout();
+        foreach (var (style, size) in _fixedSizes)
+        {
+            if (style is RowStyle row) row.Height = size * scale;
+            else if (style is ColumnStyle column) column.Width = size * scale;
+        }
+
+        _results.ItemHeight = (int)Math.Round(64 * scale);
+        PerformLayout();
     }
 
     public void SetStatus(string status, AppActivity activity)
@@ -336,7 +336,8 @@ public sealed class DashboardForm : Form
         e.Graphics.SmoothingMode = System.Drawing.Drawing2D.SmoothingMode.AntiAlias;
         var scale = _statusIndicator.DeviceDpi / 96f;
         var diameter = 10 * scale;
-        var center = new PointF(_statusIndicator.Width / 2f + 4 * scale, _statusIndicator.Height / 2f);
+        // The dot sits 16 px in from the band's edge, matching the card and pane text insets.
+        var center = new PointF(16 * scale + diameter / 2, _statusIndicator.Height / 2f);
         var color = ActivityPalette.Badge(_activity);
         if (_pulseTimer.Enabled)
         {
@@ -368,7 +369,7 @@ public sealed class DashboardForm : Form
         _dictationsValue.Text = items.Count.ToString("N0");
         _clearHistory.Enabled = items.Count > 0 || _history.LoadError is not null;
         _clearSearch.Enabled = _search.TextLength > 0;
-        _resultCount.Text = _search.TextLength > 0 ? $"{matches.Length:N0} of {items.Count:N0} dictations" : $"{items.Count:N0} saved on this device";
+        _resultCount.Text = _search.TextLength > 0 ? $"{matches.Length:N0} of {items.Count:N0} match" : $"{items.Count:N0} saved on this device";
 
         if (matches.Length > 0)
         {
@@ -388,19 +389,19 @@ public sealed class DashboardForm : Form
         if (_history.LoadError is not null)
         {
             _historyEmpty.Text = "History needs attention.\r\nYour original file has been preserved.";
-            _detailHeader.Text = "HISTORY UNAVAILABLE";
+            _detailHeader.Text = "History unavailable";
             _detailMetadata.Text = "Repair history.json or clear history to start again.";
         }
         else if (items.Count == 0)
         {
             _historyEmpty.Text = $"No dictations yet.\r\nClick into any text field, hold {_hotkeyDisplay}, and speak.";
-            _detailHeader.Text = "READY FOR YOUR FIRST DICTATION";
+            _detailHeader.Text = "Ready for your first dictation";
             _detailMetadata.Text = "Your full transcript will appear here.";
         }
         else
         {
             _historyEmpty.Text = "No dictations match this search.\r\nTry a different phrase or clear the search.";
-            _detailHeader.Text = "NO TRANSCRIPT SELECTED";
+            _detailHeader.Text = "No transcript selected";
             _detailMetadata.Text = $"{items.Count:N0} saved dictations are available.";
         }
     }
@@ -415,30 +416,32 @@ public sealed class DashboardForm : Form
 
         var row = (HistoryRow)_results.Items[e.Index]!;
         var isSelected = (e.State & DrawItemState.Selected) != 0;
-        var background = isSelected ? Forest : Surface;
-        var foreground = isSelected ? Color.White : Ink;
-        var secondary = isSelected ? Color.FromArgb(223, 237, 227) : Muted;
-        using (var brush = new SolidBrush(background))
+        using (var brush = new SolidBrush(isSelected ? Theme.AccentSoft : Theme.Surface))
             e.Graphics.FillRectangle(brush, e.Bounds);
 
         int Scale(int value) => (int)Math.Round(value * _results.DeviceDpi / 96d);
-        var inset = Scale(12);
-        var split = e.Bounds.Left + e.Bounds.Width / 2;
-        var left = new Rectangle(e.Bounds.Left + inset, e.Bounds.Top + Scale(5), split - e.Bounds.Left - inset - Scale(4), Scale(19));
-        var right = new Rectangle(split, e.Bounds.Top + Scale(5), e.Bounds.Right - split - inset, Scale(19));
-        var preview = new Rectangle(e.Bounds.Left + inset, e.Bounds.Top + Scale(27), e.Bounds.Width - inset * 2, Scale(23));
-        const TextFormatFlags flags = TextFormatFlags.SingleLine | TextFormatFlags.EndEllipsis | TextFormatFlags.NoPrefix | TextFormatFlags.NoPadding | TextFormatFlags.VerticalCenter;
-        TextRenderer.DrawText(e.Graphics, row.DateLabel, _rowMetaFont, left, secondary, flags);
-        var delivery = !row.Result.Pasted && !isSelected ? Color.FromArgb(150, 80, 20) : secondary;
-        TextRenderer.DrawText(e.Graphics, row.CountAndDelivery, _rowMetaFont, right, delivery, flags | TextFormatFlags.Right);
-        TextRenderer.DrawText(e.Graphics, row.Preview, _rowPreviewFont, preview, foreground, flags);
-
-        if (isSelected && (e.State & DrawItemState.Focus) != 0)
-            ControlPaint.DrawFocusRectangle(e.Graphics, Rectangle.Inflate(e.Bounds, -3, -3), Color.White, Forest);
-        else if (!isSelected)
+        if (isSelected)
         {
-            using var pen = new Pen(Border);
-            e.Graphics.DrawLine(pen, e.Bounds.Left + inset, e.Bounds.Bottom - 1, e.Bounds.Right - inset, e.Bounds.Bottom - 1);
+            using var bar = new SolidBrush(Theme.Accent);
+            e.Graphics.FillRectangle(bar, e.Bounds.Left, e.Bounds.Top, Scale(3), e.Bounds.Height);
+        }
+
+        // 15 px plus the 1 px border puts row text on the same 16 px inset as the transcript.
+        var inset = Scale(15);
+        var width = e.Bounds.Width - inset * 2;
+        var meta = new Rectangle(e.Bounds.Left + inset, e.Bounds.Top + Scale(11), width, Scale(18));
+        var preview = new Rectangle(e.Bounds.Left + inset, e.Bounds.Top + Scale(33), width, Scale(20));
+        const TextFormatFlags flags = TextFormatFlags.SingleLine | TextFormatFlags.EndEllipsis | TextFormatFlags.NoPrefix | TextFormatFlags.NoPadding | TextFormatFlags.VerticalCenter;
+        TextRenderer.DrawText(e.Graphics, row.DateLabel, _rowMetaFont, meta, Theme.Muted, flags);
+        TextRenderer.DrawText(e.Graphics, row.CountAndDelivery, _rowMetaFont, meta, row.Result.Pasted ? Theme.Muted : Theme.Warning, flags | TextFormatFlags.Right);
+        TextRenderer.DrawText(e.Graphics, row.Preview, _rowPreviewFont, preview, Theme.Ink, flags);
+
+        if (isSelected && (e.State & DrawItemState.Focus) != 0 && _results.Focused)
+            ControlPaint.DrawFocusRectangle(e.Graphics, Rectangle.Inflate(e.Bounds, -2, -2), Theme.Ink, Theme.AccentSoft);
+        else
+        {
+            using var pen = new Pen(Theme.Border);
+            e.Graphics.DrawLine(pen, e.Bounds.Left, e.Bounds.Bottom - 1, e.Bounds.Right, e.Bounds.Bottom - 1);
         }
     }
 
@@ -447,7 +450,7 @@ public sealed class DashboardForm : Form
         if (_results.SelectedItem is not HistoryRow row)
             return;
 
-        _detailHeader.Text = "TRANSCRIPT";
+        _detailHeader.Text = "Transcript";
         _detailMetadata.Text = row.DetailMetadata;
         _detail.Text = row.Result.Text;
         _copy.Enabled = true;
@@ -498,76 +501,22 @@ public sealed class DashboardForm : Form
         }
     }
 
-    private static (Panel Panel, Label Value) CreateStatCard(string title)
+    private (Panel Panel, Label Value) CreateStatCard(string title)
     {
-        var panel = new Panel
+        var panel = new BorderPanel
         {
-            Dock = DockStyle.Fill,
-            Margin = new Padding(3, 4, 3, 4),
-            Padding = new Padding(12, 7, 8, 6),
-            BackColor = Surface,
-            BorderStyle = BorderStyle.FixedSingle,
+            Padding = new Padding(16, 14, 16, 12),
             AccessibleRole = AccessibleRole.Grouping,
             AccessibleName = title
         };
-        var content = new TableLayoutPanel { Dock = DockStyle.Fill, ColumnCount = 1, RowCount = 2, Margin = new Padding(0) };
+        var content = new TableLayoutPanel { Dock = DockStyle.Fill, ColumnCount = 1, Margin = Padding.Empty, BackColor = Theme.Surface };
         content.ColumnStyles.Add(new ColumnStyle(SizeType.Percent, 100));
-        content.RowStyles.Add(new RowStyle(SizeType.Percent, 43));
-        content.RowStyles.Add(new RowStyle(SizeType.Percent, 57));
-        var caption = Label(title, 8.5f, FontStyle.Bold, Muted);
-        var value = Label("0", 18, FontStyle.Bold, Forest);
-        value.AccessibleName = title;
+        AddRows(content, 18, -1);
+        var value = new FlushLabel("0", Theme.Semibold(20), Theme.Ink) { AccessibleName = title, TextAlign = ContentAlignment.BottomLeft };
         panel.Controls.Add(content);
-        content.Controls.Add(caption, 0, 0);
+        content.Controls.Add(new FlushLabel(title, Theme.Semibold(8.5f), Theme.Muted) { TextAlign = ContentAlignment.TopLeft }, 0, 0);
         content.Controls.Add(value, 0, 1);
         return (panel, value);
-    }
-
-    private static Label Label(string text, float size, FontStyle style = FontStyle.Regular, Color? color = null) => new()
-    {
-        Text = text,
-        Dock = DockStyle.Fill,
-        AutoSize = false,
-        TextAlign = ContentAlignment.MiddleLeft,
-        Font = new Font("Segoe UI", size, style),
-        ForeColor = color ?? Ink,
-        Margin = new Padding(0),
-        UseMnemonic = false
-    };
-
-    private static Button Button(string text, EventHandler click, bool primary = false)
-    {
-        var button = new Button
-        {
-            Text = text,
-            AutoSize = true,
-            Height = 36,
-            MinimumSize = new Size(82, 34),
-            FlatStyle = FlatStyle.Flat,
-            UseVisualStyleBackColor = false,
-            BackColor = primary ? Forest : Surface,
-            ForeColor = primary ? Color.White : Forest,
-            Padding = new Padding(10, 2, 10, 2),
-            Cursor = Cursors.Hand,
-            AccessibleRole = AccessibleRole.PushButton,
-            Margin = new Padding(0, 0, 10, 0)
-        };
-        button.FlatAppearance.BorderColor = primary ? Forest : Border;
-        button.FlatAppearance.BorderSize = 1;
-        button.FlatAppearance.MouseOverBackColor = primary ? Color.FromArgb(42, 96, 73) : Sage;
-        button.FlatAppearance.MouseDownBackColor = primary ? Color.FromArgb(26, 66, 49) : Color.FromArgb(218, 232, 220);
-        if (primary)
-        {
-            // Windows draws disabled flat-button text in gray, which disappears on the dark fill.
-            button.EnabledChanged += (_, _) =>
-            {
-                button.BackColor = button.Enabled ? Forest : Sage;
-                button.FlatAppearance.BorderColor = button.Enabled ? Forest : Border;
-            };
-        }
-
-        button.Click += click;
-        return button;
     }
 
     protected override void Dispose(bool disposing)
@@ -592,16 +541,15 @@ public sealed class DashboardForm : Form
                 var days = (DateTime.Today - local.Date).Days;
                 return days switch
                 {
-                    0 => $"Today  {local:h:mm tt}",
-                    1 => $"Yesterday  {local:h:mm tt}",
-                    _ => local.ToString("MMM d, yyyy  h:mm tt")
+                    0 => $"Today, {local:h:mm tt}",
+                    1 => $"Yesterday, {local:h:mm tt}",
+                    _ => local.ToString("MMM d, yyyy, h:mm tt")
                 };
             }
         }
-        public string CountAndDelivery => $"{Result.Words:N0} {(Result.Words == 1 ? "word" : "words")}  ·  {(Result.Pasted ? "Paste sent" : "Not pasted")}";
+        public string CountAndDelivery => $"{Result.Words:N0} {(Result.Words == 1 ? "word" : "words")}  ·  {(Result.Pasted ? "Pasted" : "Not pasted")}";
         public string Preview => Result.Text.ReplaceLineEndings(" ").Trim();
         public string Caption => $"{DateLabel}; {CountAndDelivery}; {Preview}";
-        public string DetailMetadata => $"{Result.CreatedAt.ToLocalTime():MMM d, yyyy  h:mm tt zzz}  ·  {Result.Words:N0} words  ·  {Result.ElapsedSeconds:N1} s  ·  {(Result.Pasted ? "Paste sent" : "Not pasted")}";
+        public string DetailMetadata => $"{Result.CreatedAt.ToLocalTime():MMM d, yyyy, h:mm tt}  ·  {Result.Words:N0} words  ·  took {Result.ElapsedSeconds:N1} s  ·  {(Result.Pasted ? "Pasted" : "Not pasted")}";
     }
 }
-

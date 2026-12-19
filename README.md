@@ -61,7 +61,7 @@ Use Settings to change the shortcut, microphone, speech model, live preview, or 
 Your shortcut and speech model are front and center. **Show advanced settings** opens engine paths, command-line arguments, CPU threads, and audio options.
 
 <p align="center">
-  <img src="docs/screenshots/settings.png" alt="MurmurKey settings showing the push-to-talk shortcut, speech model, and collapsed advanced settings" width="680">
+  <img src="docs/screenshots/settings.png" alt="MurmurKey settings in two columns: push to talk and recognition on the left, the dictionary and collapsed advanced settings on the right" width="760">
 </p>
 
 <p align="center"><em>Everyday controls first. Technical options when you need them.</em></p>

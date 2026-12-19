@@ -6,14 +6,15 @@ using WindowsPtt.Services;
 
 namespace WindowsPtt.UI;
 
+/// <summary>
+/// Settings in two columns that the window sizes itself to, so every field is visible without
+/// scrolling; showing the advanced settings grows the window.
+/// </summary>
 public sealed class SettingsForm : Form
 {
-    private static readonly Color Paper = Color.FromArgb(247, 246, 240);
-    private static readonly Color Ink = Color.FromArgb(40, 46, 43);
-    private static readonly Color Forest = Color.FromArgb(36, 91, 70);
-    private static readonly Color Sage = Color.FromArgb(226, 237, 226);
-    private static readonly Color Muted = Color.FromArgb(93, 104, 97);
-    private static readonly Color Border = Color.FromArgb(188, 202, 190);
+    private const int ColumnWidth = 440;
+    private const int ColumnGap = 40;
+    private const int FieldHeight = 34;
 
     private readonly TextBox _whisperExeTextBox;
     private readonly ComboBox _modelComboBox;
@@ -38,92 +39,55 @@ public sealed class SettingsForm : Form
     {
         Text = "MurmurKey Settings";
         Icon = AppIconLoader.LoadTrayIcon();
-        FormBorderStyle = FormBorderStyle.Sizable;
-        MaximizeBox = true;
+        FormBorderStyle = FormBorderStyle.FixedDialog;
+        MaximizeBox = false;
         MinimizeBox = false;
-        MinimumSize = new Size(700, 500);
-        ClientSize = new Size(760, 520);
         StartPosition = FormStartPosition.CenterScreen;
         KeyPreview = true;
+        BackColor = Theme.Canvas;
+        ForeColor = Theme.Ink;
+        Font = Theme.Regular(10);
+        AutoScaleDimensions = new SizeF(96F, 96F);
         AutoScaleMode = AutoScaleMode.Dpi;
-        BackColor = Paper;
-        ForeColor = Ink;
-        Font = new Font("Segoe UI", 10);
+        AutoSize = true;
+        AutoSizeMode = AutoSizeMode.GrowAndShrink;
+        Padding = new Padding(0, 0, 28, 20);
 
         _hotkey = settings.ParsedHotkey;
         _dictionary = settings.Dictionary;
-        _livePreviewCheckbox = new CheckBox
-        {
-            Text = "Show what you are saying in the on-screen overlay while recording",
-            AutoSize = true,
-            Checked = settings.LivePreview,
-            ForeColor = Ink,
-            AccessibleName = "Show a live transcription preview while recording",
-            AccessibleDescription = "Transcribes in the background while you speak. Uses extra CPU.",
-            Margin = Padding.Empty
-        };
-        _dictionaryTextBox = CreateTextBox(TranscriptDictionary.Format(settings.Dictionary), "Dictionary rules, one per line", multiline: true, height: 120);
-        _dictionaryTextBox.AcceptsReturn = true;
 
-        _whisperExeTextBox = CreateTextBox(settings.WhisperExecutablePath, "Whisper CLI executable path");
-        _modelComboBox = new ComboBox
+        _captureHotkeyButton = Theme.Button("Change shortcut", height: FieldHeight);
+        _captureHotkeyButton.AccessibleName = "Change push-to-talk shortcut";
+        _captureHotkeyButton.Click += (_, _) => BeginHotkeyCapture();
+        _hotkeyLabel = new WrapLabel(_hotkey.ToDisplayString(), Theme.Semibold(10.5f), Theme.Accent, ColumnWidth - _captureHotkeyButton.Width - 14)
         {
-            DropDownStyle = ComboBoxStyle.DropDownList,
-            Width = 240,
-            BackColor = Color.White,
-            ForeColor = Ink,
-            AccessibleName = "Recognition model",
-            Margin = new Padding(0, 0, 0, 6)
+            AccessibleName = "Current push-to-talk shortcut"
         };
+
+        _microphoneComboBox = CreateComboBox("Microphone");
+        LoadMicrophones(settings.MicrophoneName);
+        _livePreviewCheckbox = CreateCheckBox("Show what you're saying in the overlay while recording", settings.LivePreview,
+            "Show a live transcription preview while recording");
+        _livePreviewCheckbox.AccessibleDescription = "Transcribes in the background while you speak. Uses extra CPU.";
+
+        _modelComboBox = CreateComboBox("Recognition model");
+        _modelComboBox.Width = 220;
         _modelComboBox.Items.AddRange(WhisperModelCatalog.All.Cast<object>().ToArray());
         _modelComboBox.SelectedItem = WhisperModelCatalog.Normalize(settings.SelectedModel);
-        _microphoneComboBox = new ComboBox
-        {
-            DropDownStyle = ComboBoxStyle.DropDownList,
-            Width = 360,
-            BackColor = Color.White,
-            ForeColor = Ink,
-            AccessibleName = "Microphone",
-            Margin = Padding.Empty
-        };
-        LoadMicrophones(settings.MicrophoneName);
+        _autoDownloadCheckbox = CreateCheckBox("Download the model automatically if it's missing", settings.AutoDownloadModel,
+            "Automatically download the selected model when missing");
+        _keepModelLoadedCheckbox = CreateCheckBox("Keep the model loaded for faster results", settings.KeepModelLoaded,
+            "Keep the speech model loaded for faster transcription");
+
+        _dictionaryTextBox = CreateTextBox(TranscriptDictionary.Format(settings.Dictionary), "Dictionary rules, one per line", multiline: true);
+        _dictionaryTextBox.AcceptsReturn = true;
+        _whisperExeTextBox = CreateTextBox(settings.WhisperExecutablePath, "Whisper CLI executable path");
         _whisperModelTextBox = CreateTextBox(settings.WhisperModelPath, "Recognition model file path");
-        _autoDownloadCheckbox = new CheckBox
-        {
-            Text = "Download the selected model automatically when it is missing",
-            AutoSize = true,
-            Checked = settings.AutoDownloadModel,
-            ForeColor = Ink,
-            AccessibleName = "Automatically download the selected model when missing",
-            Margin = Padding.Empty
-        };
-        _keepModelLoadedCheckbox = new CheckBox
-        {
-            Text = "Keep the model loaded for faster results (uses memory while MurmurKey runs)",
-            AutoSize = true,
-            Checked = settings.KeepModelLoaded,
-            ForeColor = Ink,
-            AccessibleName = "Keep the speech model loaded for faster transcription",
-            Margin = Padding.Empty
-        };
-        _argumentsTextBox = CreateTextBox(settings.WhisperArgumentsTemplate, "Whisper CLI argument template", multiline: true, height: 82);
+        _argumentsTextBox = CreateTextBox(settings.WhisperArgumentsTemplate, "Whisper CLI argument template", multiline: true);
         _threadCountInput = CreateNumberInput(settings.ThreadCount, 1, 64, "CPU thread count");
         _sampleRateInput = CreateNumberInput(settings.SampleRate, 8000, 48000, "Audio sample rate in hertz", increment: 1000);
         _channelsInput = CreateNumberInput(settings.Channels, 1, 2, "Audio channel count");
-        _captureHotkeyButton = CreateButton("Change shortcut");
-        _captureHotkeyButton.AccessibleName = "Change push-to-talk shortcut";
-        _hotkeyLabel = new Label
-        {
-            Text = _hotkey.ToDisplayString(),
-            AutoSize = true,
-            Font = new Font(Font, FontStyle.Bold),
-            ForeColor = Forest,
-            Padding = new Padding(4, 8, 8, 0),
-            AccessibleName = "Current push-to-talk shortcut",
-            Margin = new Padding(8, 0, 0, 0)
-        };
 
-        _captureHotkeyButton.Click += (_, _) => BeginHotkeyCapture();
         _modelComboBox.SelectedIndexChanged += (_, _) =>
         {
             if (_modelComboBox.SelectedItem is string modelName)
@@ -132,131 +96,114 @@ public sealed class SettingsForm : Form
             }
         };
 
-        var layout = new TableLayoutPanel
+        var root = new TableLayoutPanel
         {
-            Dock = DockStyle.Fill,
-            ColumnCount = 1,
-            RowCount = 3,
-            Padding = new Padding(24, 20, 24, 18),
-            BackColor = Paper
-        };
-        layout.RowStyles.Add(new RowStyle(SizeType.Absolute, 84));
-        layout.RowStyles.Add(new RowStyle(SizeType.Percent, 100));
-        layout.RowStyles.Add(new RowStyle(SizeType.Absolute, 52));
-        Controls.Add(layout);
-
-        var header = new TableLayoutPanel
-        {
-            Dock = DockStyle.Fill,
-            ColumnCount = 1,
-            RowCount = 2,
-            BackColor = Paper,
-            Margin = Padding.Empty
-        };
-        header.RowStyles.Add(new RowStyle(SizeType.Absolute, 44));
-        header.RowStyles.Add(new RowStyle(SizeType.Percent, 100));
-        header.Controls.Add(CreateHeaderLabel("MurmurKey settings", 22, FontStyle.Bold, Forest), 0, 0);
-        header.Controls.Add(CreateHeaderLabel("Set your shortcut and choose a speech model.", 10, FontStyle.Regular, Muted), 0, 1);
-        layout.Controls.Add(header, 0, 0);
-
-        var scrollPanel = new Panel
-        {
-            Dock = DockStyle.Fill,
-            AutoScroll = true,
-            BackColor = Paper,
-            Padding = new Padding(0, 4, 0, 8)
-        };
-        layout.Controls.Add(scrollPanel, 0, 1);
-
-        var fields = new TableLayoutPanel
-        {
-            Dock = DockStyle.Top,
             AutoSize = true,
             AutoSizeMode = AutoSizeMode.GrowAndShrink,
-            ColumnCount = 2,
-            RowCount = 10,
-            BackColor = Paper,
-            Margin = Padding.Empty,
-            Padding = Padding.Empty,
-            GrowStyle = TableLayoutPanelGrowStyle.FixedSize
+            ColumnCount = 1,
+            RowCount = 3,
+            Location = new Point(28, 22),
+            Margin = Padding.Empty
         };
-        fields.ColumnStyles.Add(new ColumnStyle(SizeType.Absolute, 172));
-        fields.ColumnStyles.Add(new ColumnStyle(SizeType.Percent, 100));
-        for (var row = 0; row < fields.RowCount; row++)
-        {
-            fields.RowStyles.Add(new RowStyle(SizeType.AutoSize));
-        }
-        scrollPanel.Controls.Add(fields);
+        for (var i = 0; i < 3; i++) root.RowStyles.Add(new RowStyle(SizeType.AutoSize));
+        Controls.Add(root);
 
-        AddSection(fields, 0, "PUSH TO TALK");
-        AddField(fields, 1, "Shortcut", CreateHotkeyPanel());
-        AddField(fields, 2, "Microphone", CreateMicrophonePanel());
-        AddField(fields, 3, "Live preview", CreateLivePreviewPanel());
-        AddSection(fields, 4, "RECOGNITION");
-        AddField(fields, 5, "Speech model", CreateModelPanel());
-        AddSection(fields, 6, "DICTIONARY");
-        AddField(fields, 7, "Corrections", CreateDictionaryPanel());
+        var header = Column(ColumnWidth * 2 + ColumnGap);
+        header.Controls.Add(new WrapLabel("Settings", Theme.Semibold(18), Theme.Ink, ColumnWidth));
+        header.Controls.Add(new WrapLabel("Choose how you start dictating, what MurmurKey listens with, and how it fixes words.", Theme.Regular(10), Theme.Muted, ColumnWidth * 2 + ColumnGap) { Margin = new Padding(0, 4, 0, 8) });
+        root.Controls.Add(header, 0, 0);
+
+        var left = Column(ColumnWidth);
+        AddSection(left, "Push to talk", first: true);
+        AddField(left, "Shortcut", Row(_captureHotkeyButton, Centered(_hotkeyLabel, 14)),
+            "Hold the shortcut while you speak. Double-press it for hands-free mode, which listens until you press it again; there, Right Alt adds a screenshot of the focused window to the text. Press Esc to cancel changing it.");
+        var refresh = Theme.Button("Refresh", height: FieldHeight);
+        refresh.AccessibleName = "Refresh microphone list";
+        refresh.Click += (_, _) => LoadMicrophones((_microphoneComboBox.SelectedItem as MicrophoneChoice)?.Name ?? string.Empty);
+        _microphoneComboBox.Width = ColumnWidth - refresh.Width - 8;
+        refresh.Margin = new Padding(8, 0, 0, 0);
+        // The owner-drawn box settles its height once its window exists.
+        _microphoneComboBox.SizeChanged += (_, _) => refresh.Height = _microphoneComboBox.Height;
+        AddField(left, "Microphone", Row(_microphoneComboBox, refresh),
+            "If this microphone is unplugged, MurmurKey records with the Windows default.");
+        AddField(left, "Live preview", _livePreviewCheckbox);
+        left.Controls.Add(WithMargin(Helper("Transcribes in the background while you speak, which keeps the CPU busy."), new Padding(0, 2, 0, 0)));
+        AddSection(left, "Recognition");
+        AddField(left, "Speech model", _modelComboBox);
+        left.Controls.Add(WithMargin(_autoDownloadCheckbox, new Padding(0, 12, 0, 0)));
+        left.Controls.Add(WithMargin(_keepModelLoadedCheckbox, new Padding(0, 8, 0, 0)));
+        left.Controls.Add(WithMargin(Helper("Keeping the model loaded uses memory for as long as MurmurKey runs."), new Padding(0, 6, 0, 0)));
+
+        var right = Column(ColumnWidth);
+        right.Margin = new Padding(ColumnGap, 0, 0, 0);
+        AddSection(right, "Dictionary", first: true);
+        AddField(right, "Corrections", Boxed(_dictionaryTextBox, 132),
+            $"One rule per line: heard {TranscriptDictionary.Separator} replacement, for example \"cloud code {TranscriptDictionary.Separator} Claude Code\". Rules match whole words in any capitalization. Leave the replacement empty to remove a word.");
 
         var advancedToggle = new CheckBox
         {
             Text = "Show advanced settings",
             AutoSize = true,
-            ForeColor = Forest,
-            Font = new Font(Font, FontStyle.Bold),
+            ForeColor = Theme.Accent,
+            Font = Theme.Semibold(10),
             AccessibleName = "Show advanced settings",
             AccessibleDescription = "Show or hide engine paths, command arguments, and audio settings.",
-            Margin = new Padding(0, 14, 0, 8)
+            Margin = new Padding(0, 20, 0, 0)
         };
-        fields.Controls.Add(advancedToggle, 0, 8);
-        fields.SetColumnSpan(advancedToggle, 2);
+        right.Controls.Add(advancedToggle);
 
-        var advancedFields = new TableLayoutPanel
+        var advanced = Column(ColumnWidth);
+        AddSection(advanced, "Whisper engine");
+        AddField(advanced, "whisper-cli executable", Shell(_whisperExeTextBox));
+        AddField(advanced, "Model file", Shell(_whisperModelTextBox));
+        AddField(advanced, "Command-line arguments", Boxed(_argumentsTextBox, 72),
+            "Tokens: {model}, {input}, {output_base}, and {threads}. Used only when the model isn't kept loaded, or if the background server fails.");
+        AddSection(advanced, "Audio");
+        var numberWidth = (ColumnWidth - 2 * 16) / 3;
+        var audio = new FlowLayoutPanel { AutoSize = true, WrapContents = false, Margin = Padding.Empty };
+        foreach (var (caption, input) in new[] { ("CPU threads", _threadCountInput), ("Sample rate (Hz)", _sampleRateInput), ("Channels", _channelsInput) })
         {
-            Dock = DockStyle.Top,
-            AutoSize = true,
-            AutoSizeMode = AutoSizeMode.GrowAndShrink,
-            ColumnCount = 2,
-            RowCount = 8,
-            BackColor = Paper,
-            Margin = Padding.Empty,
-            Padding = Padding.Empty,
-            GrowStyle = TableLayoutPanelGrowStyle.FixedSize
-        };
-        advancedFields.ColumnStyles.Add(new ColumnStyle(SizeType.Absolute, 172));
-        advancedFields.ColumnStyles.Add(new ColumnStyle(SizeType.Percent, 100));
-        for (var row = 0; row < advancedFields.RowCount; row++)
-        {
-            advancedFields.RowStyles.Add(new RowStyle(SizeType.AutoSize));
+            var cell = Column(numberWidth);
+            cell.Margin = new Padding(audio.Controls.Count == 0 ? 0 : 16, 0, 0, 0);
+            input.Width = numberWidth;
+            AddField(cell, caption, input);
+            audio.Controls.Add(cell);
         }
-        AddSection(advancedFields, 0, "WHISPER ENGINE");
-        AddField(advancedFields, 1, "CLI executable", _whisperExeTextBox);
-        AddField(advancedFields, 2, "Model file path", _whisperModelTextBox);
-        AddField(advancedFields, 3, "CLI argument template", CreateArgumentsPanel());
-        AddSection(advancedFields, 4, "AUDIO");
-        AddField(advancedFields, 5, "CPU threads", _threadCountInput);
-        AddField(advancedFields, 6, "Sample rate (Hz)", _sampleRateInput);
-        AddField(advancedFields, 7, "Audio channels", _channelsInput);
-        advancedFields.Visible = false;
-        fields.Controls.Add(advancedFields, 0, 9);
-        fields.SetColumnSpan(advancedFields, 2);
-        advancedToggle.CheckedChanged += (_, _) => advancedFields.Visible = advancedToggle.Checked;
+
+        advanced.Controls.Add(audio);
+        advanced.Visible = false;
+        right.Controls.Add(advanced);
+        advancedToggle.CheckedChanged += (_, _) => advanced.Visible = advancedToggle.Checked;
+
+        var body = new FlowLayoutPanel { AutoSize = true, WrapContents = false, Margin = Padding.Empty };
+        body.Controls.Add(left);
+        body.Controls.Add(right);
+        root.Controls.Add(body, 0, 1);
 
         var buttons = new FlowLayoutPanel
         {
             Dock = DockStyle.Fill,
+            AutoSize = true,
             FlowDirection = FlowDirection.RightToLeft,
             WrapContents = false,
-            Padding = new Padding(0, 8, 0, 0),
-            BackColor = Paper,
-            Margin = Padding.Empty
+            Margin = new Padding(0, 24, 0, 0)
         };
-        var saveButton = CreateButton("&Save", primary: true);
+        var saveButton = Theme.Button("&Save", primary: true);
         saveButton.DialogResult = DialogResult.OK;
-        var cancelButton = CreateButton("&Cancel");
+        var cancelButton = Theme.Button("&Cancel");
         cancelButton.DialogResult = DialogResult.Cancel;
+        cancelButton.Margin = new Padding(0, 0, 8, 0);
         buttons.Controls.Add(saveButton);
         buttons.Controls.Add(cancelButton);
-        layout.Controls.Add(buttons, 0, 2);
+        root.Controls.Add(buttons, 0, 2);
+
+        // The window grows when advanced settings are shown; keep it on screen.
+        SizeChanged += (_, _) =>
+        {
+            var area = Screen.FromControl(this).WorkingArea;
+            if (Bottom > area.Bottom) Top = Math.Max(area.Top, area.Bottom - Height);
+        };
+
         FormClosing += (_, e) =>
         {
             if (DialogResult != DialogResult.OK)
@@ -370,11 +317,12 @@ public sealed class SettingsForm : Form
     {
         _pendingModifierKey = null;
         _capturingHotkey = true;
-        _captureHotkeyButton.Text = "Listening for keys…";
-        _captureHotkeyButton.BackColor = Sage;
-        _captureHotkeyButton.FlatAppearance.BorderColor = Forest;
-        _hotkeyLabel.ForeColor = Muted;
-        _hotkeyLabel.Text = "Press a key or combination (e.g. Right Ctrl, F8, Ctrl + Shift + D)";
+        _captureHotkeyButton.Text = "Listening…";
+        _captureHotkeyButton.BackColor = Theme.AccentSoft;
+        _captureHotkeyButton.FlatAppearance.BorderColor = Theme.Accent;
+        _hotkeyLabel.ForeColor = Theme.Muted;
+        _hotkeyLabel.Font = Theme.Regular(9.5f);
+        _hotkeyLabel.Text = "Press a key or combination, such as Right Ctrl, F8, or Ctrl + Shift + D";
     }
 
     private void EndHotkeyCapture()
@@ -382,40 +330,10 @@ public sealed class SettingsForm : Form
         _pendingModifierKey = null;
         _capturingHotkey = false;
         _captureHotkeyButton.Text = "Change shortcut";
-        _captureHotkeyButton.BackColor = Color.White;
-        _captureHotkeyButton.FlatAppearance.BorderColor = Border;
-        _hotkeyLabel.ForeColor = Forest;
+        Theme.ApplyButtonColors(_captureHotkeyButton, primary: false);
+        _hotkeyLabel.ForeColor = Theme.Accent;
+        _hotkeyLabel.Font = Theme.Semibold(10.5f);
         _hotkeyLabel.Text = _hotkey.ToDisplayString();
-    }
-
-    private Control CreateHotkeyPanel()
-    {
-        var panel = new TableLayoutPanel
-        {
-            Dock = DockStyle.Fill,
-            AutoSize = true,
-            AutoSizeMode = AutoSizeMode.GrowAndShrink,
-            ColumnCount = 1,
-            RowCount = 2,
-            BackColor = Paper,
-            Margin = new Padding(0, 2, 0, 2)
-        };
-        panel.RowStyles.Add(new RowStyle(SizeType.AutoSize));
-        panel.RowStyles.Add(new RowStyle(SizeType.AutoSize));
-        var shortcutRow = new FlowLayoutPanel
-        {
-            Dock = DockStyle.Fill,
-            AutoSize = true,
-            WrapContents = true,
-            FlowDirection = FlowDirection.LeftToRight,
-            BackColor = Paper,
-            Margin = Padding.Empty
-        };
-        shortcutRow.Controls.Add(_captureHotkeyButton);
-        shortcutRow.Controls.Add(_hotkeyLabel);
-        panel.Controls.Add(shortcutRow, 0, 0);
-        panel.Controls.Add(CreateHelperLabel("Hold this shortcut while speaking. Press Esc to cancel capture.\nDouble-press it for hands-free: MurmurKey keeps listening until you press it again,\nand Right Alt adds a screenshot of the focused window at that point in the text."), 0, 1);
-        return panel;
     }
 
     private void LoadMicrophones(string selectedName)
@@ -453,231 +371,129 @@ public sealed class SettingsForm : Form
         _microphoneComboBox.SelectedItem = selected;
     }
 
-    private Control CreateMicrophonePanel()
-    {
-        var panel = new TableLayoutPanel
-        {
-            Dock = DockStyle.Fill,
-            AutoSize = true,
-            AutoSizeMode = AutoSizeMode.GrowAndShrink,
-            ColumnCount = 1,
-            RowCount = 2,
-            BackColor = Paper,
-            Margin = new Padding(0, 2, 0, 2)
-        };
-        panel.RowStyles.Add(new RowStyle(SizeType.AutoSize));
-        panel.RowStyles.Add(new RowStyle(SizeType.AutoSize));
-        var row = new FlowLayoutPanel
-        {
-            Dock = DockStyle.Fill,
-            AutoSize = true,
-            WrapContents = true,
-            BackColor = Paper,
-            Margin = Padding.Empty
-        };
-        var refresh = CreateButton("Refresh");
-        refresh.AccessibleName = "Refresh microphone list";
-        refresh.Click += (_, _) => LoadMicrophones((_microphoneComboBox.SelectedItem as MicrophoneChoice)?.Name ?? string.Empty);
-        row.Controls.Add(_microphoneComboBox);
-        row.Controls.Add(refresh);
-        panel.Controls.Add(row, 0, 0);
-        panel.Controls.Add(CreateHelperLabel("If the chosen microphone is unplugged, MurmurKey records with the Windows default."), 0, 1);
-        return panel;
-    }
-
     private sealed record MicrophoneChoice(string Name, string Label)
     {
         public override string ToString() => Label;
     }
 
-    private Control CreateLivePreviewPanel()
+    /// <summary>A top-down stack of fixed width; every field in it shares the same left edge.</summary>
+    private static FlowLayoutPanel Column(int width) => new()
     {
-        var panel = new FlowLayoutPanel
-        {
-            FlowDirection = FlowDirection.TopDown,
-            Dock = DockStyle.Fill,
-            AutoSize = true,
-            WrapContents = false,
-            BackColor = Paper,
-            Margin = new Padding(0, 2, 0, 2)
-        };
-        panel.Controls.Add(_livePreviewCheckbox);
-        panel.Controls.Add(CreateHelperLabel("Transcribes in the background while you speak, which uses extra CPU."));
-        return panel;
+        FlowDirection = FlowDirection.TopDown,
+        WrapContents = false,
+        AutoSize = true,
+        AutoSizeMode = AutoSizeMode.GrowAndShrink,
+        MinimumSize = new Size(width, 0),
+        MaximumSize = new Size(width, 0),
+        Margin = Padding.Empty,
+        Padding = Padding.Empty
+    };
+
+    private static FlowLayoutPanel Row(params Control[] controls)
+    {
+        var row = new FlowLayoutPanel { AutoSize = true, WrapContents = false, Margin = Padding.Empty, Padding = Padding.Empty };
+        row.Controls.AddRange(controls);
+        return row;
     }
 
-    private Control CreateDictionaryPanel()
+    /// <summary>Gives a label beside a field-height control a top margin that centers its first line.</summary>
+    private static Control Centered(Label label, int left)
     {
-        var panel = new TableLayoutPanel
-        {
-            Dock = DockStyle.Fill,
-            AutoSize = true,
-            AutoSizeMode = AutoSizeMode.GrowAndShrink,
-            ColumnCount = 1,
-            RowCount = 2,
-            BackColor = Paper,
-            Margin = new Padding(0, 2, 0, 2)
-        };
-        panel.RowStyles.Add(new RowStyle(SizeType.Absolute, 124));
-        panel.RowStyles.Add(new RowStyle(SizeType.AutoSize));
-        _dictionaryTextBox.Dock = DockStyle.Fill;
-        panel.Controls.Add(_dictionaryTextBox, 0, 0);
-        panel.Controls.Add(CreateHelperLabel($"One per line: heard {TranscriptDictionary.Separator} replacement, e.g. \"cloud code {TranscriptDictionary.Separator} Claude Code\".\nWhole words, any capitalization. Leave the replacement empty to remove a word."), 0, 1);
-        return panel;
+        var lineHeight = TextRenderer.MeasureText("Ag", label.Font, Size.Empty, TextFormatFlags.NoPadding).Height;
+        label.Margin = new Padding(left, Math.Max(0, (FieldHeight - lineHeight) / 2), 0, 0);
+        return label;
     }
 
-    private Control CreateModelPanel()
+    private static Control WithMargin(Control control, Padding margin)
     {
-        var panel = new FlowLayoutPanel
-        {
-            FlowDirection = FlowDirection.TopDown,
-            Dock = DockStyle.Fill,
-            AutoSize = true,
-            WrapContents = false,
-            BackColor = Paper,
-            Margin = new Padding(0, 2, 0, 2)
-        };
-        panel.Controls.Add(_modelComboBox);
-        panel.Controls.Add(_autoDownloadCheckbox);
-        panel.Controls.Add(_keepModelLoadedCheckbox);
-        return panel;
+        control.Margin = margin;
+        return control;
     }
 
-    private Control CreateArgumentsPanel()
+    private static void AddSection(FlowLayoutPanel column, string text, bool first = false)
     {
-        var panel = new TableLayoutPanel
-        {
-            Dock = DockStyle.Fill,
-            AutoSize = true,
-            AutoSizeMode = AutoSizeMode.GrowAndShrink,
-            ColumnCount = 1,
-            RowCount = 2,
-            BackColor = Paper,
-            Margin = new Padding(0, 2, 0, 2)
-        };
-        panel.RowStyles.Add(new RowStyle(SizeType.Absolute, 88));
-        panel.RowStyles.Add(new RowStyle(SizeType.AutoSize));
-        _argumentsTextBox.Dock = DockStyle.Fill;
-        panel.Controls.Add(_argumentsTextBox, 0, 0);
-        panel.Controls.Add(CreateHelperLabel("Tokens: {model}, {input}, {output_base}, and {threads}.\nUsed only when the model is not kept loaded, or if the background server fails."), 0, 1);
-        return panel;
+        column.Controls.Add(new SectionHeading(text, column.MaximumSize.Width) { Margin = new Padding(0, first ? 0 : 28, 0, 0) });
     }
 
-    private static void AddSection(TableLayoutPanel layout, int row, string text)
+    private static void AddField(FlowLayoutPanel column, string label, Control control, string? helper = null)
     {
-        var label = new Label
+        column.Controls.Add(new WrapLabel(label, Theme.Semibold(9.5f), Theme.Ink, column.MaximumSize.Width) { Margin = new Padding(0, 14, 0, 6) });
+        control.Margin = Padding.Empty;
+        column.Controls.Add(control);
+        if (helper is not null)
         {
-            Text = text,
-            AutoSize = false,
-            Dock = DockStyle.Fill,
-            Font = new Font("Segoe UI", 10, FontStyle.Bold),
-            ForeColor = Forest,
-            BackColor = Sage,
-            Padding = new Padding(10, 0, 0, 0),
-            TextAlign = ContentAlignment.MiddleLeft,
-            Margin = new Padding(0, 12, 0, 5)
-        };
-        layout.Controls.Add(label, 0, row);
-        layout.SetColumnSpan(label, 2);
-    }
-
-    private static void AddField(TableLayoutPanel layout, int row, string labelText, Control control)
-    {
-        var label = new Label
-        {
-            Text = labelText,
-            AutoSize = true,
-            ForeColor = Muted,
-            TextAlign = ContentAlignment.MiddleLeft,
-            Padding = new Padding(0, 7, 8, 0),
-            Margin = new Padding(0, 4, 0, 4)
-        };
-        control.Margin = new Padding(0, 4, 0, 6);
-        layout.Controls.Add(label, 0, row);
-        layout.Controls.Add(control, 1, row);
-    }
-
-    private static TextBox CreateTextBox(string value, string accessibleName, bool multiline = false, int height = 0)
-    {
-        return new TextBox
-        {
-            Text = value,
-            Dock = DockStyle.Fill,
-            Multiline = multiline,
-            Height = height > 0 ? height : 26,
-            ScrollBars = multiline ? ScrollBars.Vertical : ScrollBars.None,
-            BackColor = Color.White,
-            ForeColor = Ink,
-            BorderStyle = BorderStyle.FixedSingle,
-            AccessibleName = accessibleName,
-            Margin = Padding.Empty
-        };
-    }
-
-    private static NumericUpDown CreateNumberInput(int value, int minimum, int maximum, string accessibleName, int increment = 1)
-    {
-        return new NumericUpDown
-        {
-            Minimum = minimum,
-            Maximum = maximum,
-            Increment = increment,
-            Value = value,
-            Width = 140,
-            BackColor = Color.White,
-            ForeColor = Ink,
-            AccessibleName = accessibleName,
-            Margin = Padding.Empty
-        };
-    }
-
-    private static Button CreateButton(string text, bool primary = false)
-    {
-        var button = new Button
-        {
-            Text = text,
-            AutoSize = true,
-            Height = 36,
-            MinimumSize = new Size(112, 36),
-            FlatStyle = FlatStyle.Flat,
-            BackColor = primary ? Forest : Color.White,
-            ForeColor = primary ? Color.White : Forest,
-            Padding = new Padding(10, 2, 10, 2),
-            Cursor = Cursors.Hand,
-            Margin = new Padding(8, 0, 0, 0)
-        };
-        button.FlatAppearance.BorderColor = Border;
-        if (primary)
-        {
-            button.FlatAppearance.BorderColor = Forest;
+            column.Controls.Add(WithMargin(Helper(helper), new Padding(0, 6, 0, 0)));
         }
-        return button;
     }
 
-    private static Label CreateHeaderLabel(string text, float size, FontStyle style, Color color)
+    private static WrapLabel Helper(string text) => new(text, Theme.Regular(9), Theme.Muted, ColumnWidth);
+
+    private static Control Shell(TextBox textBox) => new InputShell(textBox) { Dock = DockStyle.None, Size = new Size(ColumnWidth, FieldHeight) };
+
+    private static Control Boxed(TextBox textBox, int height)
     {
-        return new Label
+        var box = new BorderPanel { Dock = DockStyle.None, Size = new Size(ColumnWidth, height), Padding = new Padding(10, 8, 2, 8) };
+        textBox.BorderStyle = BorderStyle.None;
+        textBox.Dock = DockStyle.Fill;
+        box.Controls.Add(textBox);
+        return box;
+    }
+
+    private static CheckBox CreateCheckBox(string text, bool isChecked, string accessibleName) => new()
+    {
+        Text = text,
+        AutoSize = true,
+        Checked = isChecked,
+        ForeColor = Theme.Ink,
+        AccessibleName = accessibleName,
+        Margin = Padding.Empty
+    };
+
+    private ComboBox CreateComboBox(string accessibleName)
+    {
+        // Owner-drawn so the box matches the height of the buttons and text fields beside it.
+        var combo = new ComboBox
         {
-            Text = text,
-            Dock = DockStyle.Fill,
-            AutoSize = false,
-            Font = new Font("Segoe UI", size, style),
-            ForeColor = color,
-            TextAlign = ContentAlignment.MiddleLeft,
+            DropDownStyle = ComboBoxStyle.DropDownList,
+            DrawMode = DrawMode.OwnerDrawFixed,
+            ItemHeight = (int)Math.Round((FieldHeight - 6) * DeviceDpi / 96d),
+            Width = ColumnWidth,
+            BackColor = Theme.Surface,
+            ForeColor = Theme.Ink,
+            AccessibleName = accessibleName,
             Margin = Padding.Empty
         };
-    }
-
-    private static Label CreateHelperLabel(string text)
-    {
-        return new Label
+        combo.DrawItem += (_, e) =>
         {
-            Text = text,
-            AutoSize = true,
-            Font = new Font("Segoe UI", 9),
-            ForeColor = Muted,
-            Padding = new Padding(0, 3, 0, 1),
-            Margin = Padding.Empty
+            e.DrawBackground();
+            if (e.Index >= 0)
+            {
+                var selected = (e.State & DrawItemState.Selected) != 0;
+                var bounds = Rectangle.FromLTRB(e.Bounds.Left + 8, e.Bounds.Top, e.Bounds.Right - 4, e.Bounds.Bottom);
+                TextRenderer.DrawText(e.Graphics, combo.GetItemText(combo.Items[e.Index]), combo.Font, bounds,
+                    selected ? SystemColors.HighlightText : Theme.Ink,
+                    TextFormatFlags.VerticalCenter | TextFormatFlags.Left | TextFormatFlags.EndEllipsis | TextFormatFlags.NoPrefix | TextFormatFlags.NoPadding);
+            }
         };
+        return combo;
     }
 
+    private static TextBox CreateTextBox(string value, string accessibleName, bool multiline = false)
+    {
+        var textBox = new TextBox { Text = value, Multiline = multiline, AccessibleName = accessibleName, Margin = Padding.Empty };
+        if (multiline) Theme.ScrollBarsWhenNeeded(textBox);
+        return textBox;
+    }
+
+    private static NumericUpDown CreateNumberInput(int value, int minimum, int maximum, string accessibleName, int increment = 1) => new()
+    {
+        Minimum = minimum,
+        Maximum = maximum,
+        Increment = increment,
+        Value = value,
+        BackColor = Theme.Surface,
+        ForeColor = Theme.Ink,
+        AccessibleName = accessibleName,
+        Margin = Padding.Empty
+    };
 }

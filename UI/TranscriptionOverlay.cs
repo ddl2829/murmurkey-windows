@@ -18,10 +18,10 @@ public sealed class TranscriptionOverlay : Form
     private const int WS_EX_NOACTIVATE = 0x08000000;
     private const int PreviewCharacters = 180;
 
-    private static readonly Color Background = Color.FromArgb(28, 33, 30);
-    private static readonly Color Title = Color.FromArgb(244, 246, 242);
-    private static readonly Color Hint = Color.FromArgb(160, 176, 166);
-    private static readonly Color PreviewText = Color.FromArgb(222, 230, 224);
+    private static readonly Color Background = Color.FromArgb(22, 28, 37);
+    private static readonly Color Title = Color.FromArgb(241, 245, 249);
+    private static readonly Color Hint = Color.FromArgb(148, 163, 184);
+    private static readonly Color PreviewText = Color.FromArgb(226, 232, 240);
 
     private readonly Font _titleFont = new("Segoe UI", 10.5f, FontStyle.Bold);
     private readonly Font _hintFont = new("Segoe UI", 9f);

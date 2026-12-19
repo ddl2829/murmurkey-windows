@@ -1,13 +1,11 @@
 # Screenshot notes
 
-These are captures of the running Windows Forms `DashboardForm` and `SettingsForm`, using isolated sample dictations and representative file paths. They are app screens, not design mockups. No microphone recording, model download, or transcription was performed for these captures.
+These are captures of the Windows Forms `DashboardForm` and `SettingsForm` from the current build, using isolated sample dictations. They are app screens, not design mockups. No microphone recording, model download, or transcription was performed for these captures.
 
-- Captured: November 18, 2026, America/New_York. These predate the activity
-  status dot, tray badges, relative row dates, and "Right Ctrl" status wording
-  added on November 28, 2026; recapture from a running build to refresh them.
-- Dashboard: 1000 x 860 client area, populated history and selected transcript, default light palette.
-- Settings: 760 x 520 client area, default light palette, everyday settings with advanced settings collapsed.
-- Captures include the Windows window frame. No app animation is used.
-- Source: working checkout based on `01feab2f79273415dd8497bc7668f1e8d97fe2fd` with the dashboard/settings changes.
+- Captured: December 19, 2026, America/New_York, at 100% scaling.
+- Each form was shown off-screen and drawn with `Control.DrawToBitmap`, then cropped to the client area (the window frame is omitted).
+- Dashboard: 1000 x 820 client area, three sample dictations with the latest selected, Ready status.
+- Settings: sized to its content (976 x 711 client area), default settings with advanced settings collapsed.
+- The search box placeholder is not drawn by `DrawToBitmap`; it shows in the running app.
 
-Search and no-match behavior, restoring history with Clear search, and shortcut capture/cancellation were exercised in the isolated session. Build and unit tests are separate checks. The dashboard was also checked at its minimum window size with stacked panes. High DPI, high contrast, screen-reader output, and real microphone/paste behavior were not fully verified by these captures.
+High DPI, high contrast, screen-reader output, and real microphone/paste behavior were not verified by these captures.

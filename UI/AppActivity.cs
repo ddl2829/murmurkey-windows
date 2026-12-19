@@ -20,19 +20,19 @@ internal static class ActivityPalette
 {
     public static Color Badge(AppActivity activity) => activity switch
     {
-        AppActivity.Listening => Color.FromArgb(214, 54, 54),
-        AppActivity.Transcribing => Color.FromArgb(38, 120, 196),
-        AppActivity.Preparing => Color.FromArgb(38, 120, 196),
-        AppActivity.Attention => Color.FromArgb(222, 128, 22),
-        _ => Color.FromArgb(46, 140, 92)
+        AppActivity.Listening => Color.FromArgb(220, 38, 38),
+        AppActivity.Transcribing => Color.FromArgb(79, 70, 229),
+        AppActivity.Preparing => Color.FromArgb(79, 70, 229),
+        AppActivity.Attention => Color.FromArgb(217, 119, 6),
+        _ => Color.FromArgb(13, 148, 136)
     };
 
     public static (Color Back, Color Fore) Band(AppActivity activity) => activity switch
     {
-        AppActivity.Listening => (Color.FromArgb(252, 230, 228), Color.FromArgb(140, 30, 30)),
-        AppActivity.Transcribing or AppActivity.Preparing => (Color.FromArgb(225, 236, 248), Color.FromArgb(24, 70, 120)),
-        AppActivity.Attention => (Color.FromArgb(255, 238, 216), Color.FromArgb(117, 63, 23)),
-        _ => (Color.FromArgb(229, 239, 231), Color.FromArgb(34, 82, 62))
+        AppActivity.Listening => (Color.FromArgb(254, 236, 236), Color.FromArgb(153, 27, 27)),
+        AppActivity.Transcribing or AppActivity.Preparing => (Color.FromArgb(236, 237, 254), Color.FromArgb(55, 48, 163)),
+        AppActivity.Attention => (Color.FromArgb(254, 243, 224), Color.FromArgb(146, 64, 14)),
+        _ => (Theme.AccentSoft, Color.FromArgb(11, 85, 104))
     };
 }
 
