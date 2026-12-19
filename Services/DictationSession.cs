@@ -10,9 +10,13 @@ namespace WindowsPtt.Services;
 public sealed class DictationSession : IDisposable
 {
     private static readonly TimeSpan MinimumSegment = TimeSpan.FromMilliseconds(300);
-    private static readonly TimeSpan PreviewInterval = TimeSpan.FromMilliseconds(900);
-    private static readonly TimeSpan PreviewMinimumAudio = TimeSpan.FromSeconds(1);
-    private static readonly TimeSpan PreviewWindow = TimeSpan.FromSeconds(30);
+    private static readonly TimeSpan PreviewPollInterval = TimeSpan.FromMilliseconds(100);
+    private static readonly TimeSpan PreviewMinimumPeriod = TimeSpan.FromMilliseconds(400);
+    private static readonly TimeSpan PreviewMinimumAudio = TimeSpan.FromMilliseconds(600);
+    private static readonly TimeSpan PreviewCommitAfter = TimeSpan.FromSeconds(4);
+    private static readonly TimeSpan PreviewForceCommit = TimeSpan.FromSeconds(12);
+    private static readonly TimeSpan PreviewPauseLength = TimeSpan.FromMilliseconds(250);
+    private const double PreviewPauseRatio = 0.25;
 
     private readonly AppSettings _settings;
     private readonly WhisperTranscriber _transcriber;
@@ -126,14 +130,22 @@ public sealed class DictationSession : IDisposable
         return TranscriptComposer.Compose(segments, screenshots.Select(screenshot => screenshot.Path).ToList(), _dictionary);
     }
 
+    /// <summary>
+    /// Re-transcribes the audio since the last committed point as often as the engine keeps up.
+    /// Once that chunk is long enough and ends in a pause, its text is committed and later passes
+    /// start after it, so each pass stays short no matter how long the dictation runs.
+    /// </summary>
     private async Task RunPreviewAsync(CancellationToken cancellationToken)
     {
         long lastEnd = -1;
+        var chunkSegment = -1;
+        long chunkStart = 0;
+        var committed = string.Empty;
         try
         {
             while (true)
             {
-                await Task.Delay(PreviewInterval, cancellationToken);
+                await Task.Delay(PreviewPollInterval, cancellationToken);
                 long segmentStart;
                 int screenshotCount;
                 lock (_sync)
@@ -142,16 +154,30 @@ public sealed class DictationSession : IDisposable
                     segmentStart = screenshotCount > 0 ? _screenshots[^1].Offset : 0;
                 }
 
+                if (screenshotCount != chunkSegment)
+                {
+                    chunkSegment = screenshotCount;
+                    chunkStart = segmentStart;
+                    committed = string.Empty;
+                }
+
                 var end = Recording.Length;
-                if (end == lastEnd || Recording.ToDuration(end - segmentStart) < PreviewMinimumAudio)
+                if (end == lastEnd || Recording.ToDuration(end - chunkStart) < PreviewMinimumAudio)
                 {
                     continue;
                 }
 
-                var start = Math.Max(segmentStart, end - Recording.ToBytes(PreviewWindow));
-                var raw = await TranscribeRangeAsync(start, end, verbose: false, cancellationToken);
+                var started = Stopwatch.GetTimestamp();
+                var raw = await TranscribeRangeAsync(chunkStart, end, verbose: false, cancellationToken);
                 lastEnd = end;
                 var text = TranscriptFilter.TryGetPasteableText(raw, out var filtered) ? _dictionary.Apply(filtered) : string.Empty;
+                var preview = JoinPreview(committed, text);
+                if (ShouldCommitChunk(chunkStart, end))
+                {
+                    committed = preview;
+                    chunkStart = end;
+                }
+
                 lock (_sync)
                 {
                     // A screenshot taken during this pass started a new segment; this text belongs to the old one.
@@ -160,10 +186,16 @@ public sealed class DictationSession : IDisposable
                         continue;
                     }
 
-                    _currentPreview = text;
+                    _currentPreview = preview;
                 }
 
                 PreviewChanged?.Invoke(GetPreview());
+
+                var remaining = PreviewMinimumPeriod - Stopwatch.GetElapsedTime(started);
+                if (remaining > TimeSpan.Zero)
+                {
+                    await Task.Delay(remaining, cancellationToken);
+                }
             }
         }
         catch (OperationCanceledException) when (cancellationToken.IsCancellationRequested)
@@ -173,6 +205,25 @@ public sealed class DictationSession : IDisposable
         {
             _logger.Error("Live preview stopped after an error; the final transcript is unaffected.", ex);
         }
+    }
+
+    private bool ShouldCommitChunk(long start, long end)
+    {
+        var duration = Recording.ToDuration(end - start);
+        if (duration >= PreviewForceCommit)
+        {
+            return true;
+        }
+
+        if (duration < PreviewCommitAfter)
+        {
+            return false;
+        }
+
+        // Cut only where the speaker paused, so the next pass does not start mid-word.
+        var tailStart = Math.Max(start, end - Recording.ToBytes(PreviewPauseLength));
+        var tailLevel = Recording.GetLevel(tailStart, end);
+        return tailLevel < Recording.GetLevel(start, end) * PreviewPauseRatio;
     }
 
     private async Task<string> TranscribeRangeAsync(long start, long end, bool verbose, CancellationToken cancellationToken)

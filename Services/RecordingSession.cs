@@ -1,3 +1,4 @@
+using System.Runtime.InteropServices;
 using NAudio.Wave;
 
 namespace WindowsPtt.Services;
@@ -75,6 +76,29 @@ public sealed class RecordingSession : IDisposable
 
         using var writer = new WaveFileWriter(path, Format);
         writer.Write(buffer, 0, buffer.Length);
+    }
+
+    /// <summary>Root-mean-square level of the 16-bit samples in [start, end), from 0 to 1.</summary>
+    public double GetLevel(long start, long end)
+    {
+        lock (_audioSync)
+        {
+            end = Math.Min(end, _audio.Length);
+            start = Math.Clamp(start, 0, end);
+            var samples = MemoryMarshal.Cast<byte, short>(_audio.GetBuffer().AsSpan((int)start, (int)(end - start)));
+            if (samples.Length == 0)
+            {
+                return 0;
+            }
+
+            double sum = 0;
+            foreach (var sample in samples)
+            {
+                sum += (double)sample * sample;
+            }
+
+            return Math.Sqrt(sum / samples.Length) / short.MaxValue;
+        }
     }
 
     private void OnDataAvailable(object? sender, WaveInEventArgs e)

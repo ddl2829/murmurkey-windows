@@ -26,7 +26,7 @@ implementation is considered complete.
 | Local `whisper.cpp` transcription | Implemented | Managed Windows runtime and selectable Whisper models; the model stays loaded in a loopback `whisper-server`, with `whisper-cli` fallback. |
 | Model management | Partial | Automatic download exists; progress, size, checksum/signature verification, uninstall, disk planning, and compatibility reporting are absent. |
 | Multiple recognition engines | Planned | Provider interface for interchangeable local engines with capability and hardware metadata. |
-| Streaming transcription | Partial | The overlay shows a provisional preview by re-transcribing the latest 30 s about once a second; the pasted text always comes from a final pass. |
+| Streaming transcription | Partial | The overlay shows a provisional preview that updates continuously, re-transcribing the audio since the last committed pause back to back (a chunk commits after 4 s at a pause, or at 12 s); the pasted text always comes from a final pass. |
 | Language selection | Partial | Multilingual model names exist, but language selection/detection and quality contracts do not. |
 | Translation | Planned | Source/target language controls and preservation requirements. |
 | Speaker separation | Planned | File/meeting workflows with diarization and speaker correction. |

@@ -12,7 +12,7 @@ TrayAppContext --> DictationSession --> RecordingSession (NAudio, in memory)
         |               |      |              |
         |               |      +-- screenshot split points (WindowScreenshotService)
         |               |                     |
-        |               +-- live preview ---> whisper-cli on the latest 30 s --> TranscriptionOverlay
+        |               +-- live preview ---> whisper on audio since last pause --> TranscriptionOverlay
         |                                     |
         +--> runtime/model download --> whisper-cli per segment (temporary WAVs)
                                                |
