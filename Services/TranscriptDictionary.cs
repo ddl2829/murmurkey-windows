@@ -10,8 +10,6 @@ namespace WindowsPtt.Services;
 /// </summary>
 public sealed class TranscriptDictionary
 {
-    public const string Separator = "->";
-
     private readonly Regex? _pattern;
     private readonly Dictionary<string, string> _replacements = new(StringComparer.OrdinalIgnoreCase);
 
@@ -51,40 +49,6 @@ public sealed class TranscriptDictionary
 
         var replaced = _pattern.Replace(text, match => _replacements[NormalizeSpaces(match.Value)]);
         return NormalizeSpaces(replaced);
-    }
-
-    /// <summary>Parses one rule per line, written as <c>heard -> replacement</c>. Blank lines and lines starting with # are skipped.</summary>
-    public static List<DictionaryEntry> Parse(string text, out IReadOnlyList<string> errors)
-    {
-        var entries = new List<DictionaryEntry>();
-        var problems = new List<string>();
-        var lines = text.ReplaceLineEndings("\n").Split('\n');
-        for (var i = 0; i < lines.Length; i++)
-        {
-            var line = lines[i].Trim();
-            if (line.Length == 0 || line.StartsWith('#'))
-            {
-                continue;
-            }
-
-            var separator = line.IndexOf(Separator, StringComparison.Ordinal);
-            var heard = separator < 0 ? string.Empty : NormalizeSpaces(line[..separator]);
-            if (heard.Length == 0)
-            {
-                problems.Add($"Line {i + 1}: write rules as \"heard {Separator} replacement\".");
-                continue;
-            }
-
-            entries.Add(new DictionaryEntry { Heard = heard, Replacement = line[(separator + Separator.Length)..].Trim() });
-        }
-
-        errors = problems;
-        return entries;
-    }
-
-    public static string Format(IEnumerable<DictionaryEntry> entries)
-    {
-        return string.Join(Environment.NewLine, entries.Select(entry => $"{entry.Heard} {Separator} {entry.Replacement}".TrimEnd()));
     }
 
     private static string NormalizeSpaces(string value) => Regex.Replace(value, @"\s+", " ").Trim();

@@ -29,7 +29,7 @@ public sealed class SettingsForm : Form
     private readonly Button _captureHotkeyButton;
     private readonly Label _hotkeyLabel;
     private readonly CheckBox _livePreviewCheckbox;
-    private readonly TextBox _dictionaryTextBox;
+    private readonly DictionaryEditor _dictionaryEditor;
     private List<DictionaryEntry> _dictionary;
     private HotkeyGesture _hotkey;
     private bool _capturingHotkey;
@@ -81,8 +81,8 @@ public sealed class SettingsForm : Form
         _keepModelLoadedCheckbox = CreateCheckBox("Keep the model loaded for faster results", settings.KeepModelLoaded,
             "Keep the speech model loaded for faster transcription");
 
-        _dictionaryTextBox = CreateTextBox(TranscriptDictionary.Format(settings.Dictionary), "Dictionary rules, one per line", multiline: true);
-        _dictionaryTextBox.AcceptsReturn = true;
+        _dictionaryEditor = new DictionaryEditor(settings.Dictionary, ColumnWidth, listHeight: 388);
+
         _whisperExeTextBox = CreateTextBox(settings.WhisperExecutablePath, "Whisper CLI executable path");
         _whisperModelTextBox = CreateTextBox(settings.WhisperModelPath, "Recognition model file path");
         _argumentsTextBox = CreateTextBox(settings.WhisperArgumentsTemplate, "Whisper CLI argument template", multiline: true);
@@ -143,8 +143,8 @@ public sealed class SettingsForm : Form
         var right = Column(ColumnWidth);
         right.Margin = new Padding(ColumnGap, 0, 0, 0);
         AddSection(right, "Dictionary", first: true);
-        AddField(right, "Corrections", Boxed(_dictionaryTextBox, 132),
-            $"One rule per line: heard {TranscriptDictionary.Separator} replacement, for example \"cloud code {TranscriptDictionary.Separator} Claude Code\". Rules match whole words in any capitalization. Leave the replacement empty to remove a word.");
+        right.Controls.Add(WithMargin(Helper("Fix words Whisper keeps getting wrong. Corrections match whole words in any capitalization; leave \"Replace with\" empty to remove a word, such as \"um\"."), new Padding(0, 14, 0, 14)));
+        right.Controls.Add(_dictionaryEditor);
 
         var engine = Column(ColumnWidth);
         AddSection(engine, "Whisper engine", first: true);
@@ -218,23 +218,13 @@ public sealed class SettingsForm : Form
         buttons.Controls.Add(cancelButton);
         root.Controls.Add(buttons, 0, 2);
 
-        FormClosing += (_, e) =>
+        FormClosing += (_, _) =>
         {
-            if (DialogResult != DialogResult.OK)
+            if (DialogResult == DialogResult.OK)
             {
-                return;
+                // Includes a rule typed into the fields but not yet added.
+                _dictionary = _dictionaryEditor.GetEntries();
             }
-
-            var entries = TranscriptDictionary.Parse(_dictionaryTextBox.Text, out var errors);
-            if (errors.Count > 0)
-            {
-                MessageBox.Show(this, string.Join(Environment.NewLine, errors), "Check your dictionary", MessageBoxButtons.OK, MessageBoxIcon.Warning);
-                _dictionaryTextBox.Focus();
-                e.Cancel = true;
-                return;
-            }
-
-            _dictionary = entries;
         };
         AcceptButton = saveButton;
         CancelButton = cancelButton;

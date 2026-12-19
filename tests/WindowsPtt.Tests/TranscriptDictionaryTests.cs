@@ -39,24 +39,4 @@ public sealed class TranscriptDictionaryTests
 
         Assert.Equal("so I think this works", dictionary.Apply("so um I think um this works"));
     }
-
-    [Fact]
-    public void ParsesRulesAndReportsMalformedLines()
-    {
-        var entries = TranscriptDictionary.Parse("# comment\ncloud code -> Claude Code\n\num ->\nno separator here\n -> orphan", out var errors);
-
-        Assert.Equal(new[] { ("cloud code", "Claude Code"), ("um", "") }, entries.Select(entry => (entry.Heard, entry.Replacement)));
-        Assert.Equal(new[] { "Line 5", "Line 6" }, errors.Select(error => error[..error.IndexOf(':')]));
-    }
-
-    [Fact]
-    public void FormattedRulesParseBackUnchanged()
-    {
-        var entries = TranscriptDictionary.Parse("cloud code -> Claude Code\num ->", out _);
-
-        var reparsed = TranscriptDictionary.Parse(TranscriptDictionary.Format(entries), out var errors);
-
-        Assert.Empty(errors);
-        Assert.Equal(entries.Select(entry => (entry.Heard, entry.Replacement)), reparsed.Select(entry => (entry.Heard, entry.Replacement)));
-    }
 }

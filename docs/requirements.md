@@ -31,7 +31,7 @@ implementation is considered complete.
 | Translation | Planned | Source/target language controls and preservation requirements. |
 | Speaker separation | Planned | File/meeting workflows with diarization and speaker correction. |
 | Timestamps | Planned | Segment/word timestamps for history, exports, captions, and media transcription. |
-| Specialized vocabulary | Partial | Dictionary of heard -> written replacements in Settings (whole word, case-insensitive, single pass). Phrase biasing and import/export are absent. |
+| Specialized vocabulary | Partial | Dictionary of heard → written corrections, edited as a list in Settings (whole word, case-insensitive, single pass). Phrase biasing and import/export are absent. |
 | Personal adaptation | Planned | Learn from explicit corrections with opt-in storage and reset/export controls. |
 
 ## 3. Text shaping and voice editing
