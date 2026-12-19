@@ -44,8 +44,14 @@ public sealed class AppSettings
     /// <summary>Act on "new line", "new paragraph", and "scratch that" in dictated text.</summary>
     public bool SpokenCommands { get; set; }
 
-    /// <summary>Listen between dictations for "start transcription", which starts hands-free dictation.</summary>
+    /// <summary>Listen between dictations for the start phrase, which starts hands-free dictation.</summary>
     public bool WakePhrase { get; set; }
+
+    /// <summary>Said while idle to start hands-free dictation (with <see cref="WakePhrase"/> on).</summary>
+    public string WakeStartPhrase { get; set; } = Services.WakePhrase.DefaultStart;
+
+    /// <summary>Said to end a dictation that the start phrase began.</summary>
+    public string WakeStopPhrase { get; set; } = Services.WakePhrase.DefaultStop;
 
     [JsonIgnore]
     public HotkeyGesture ParsedHotkey => HotkeyGesture.Parse(Hotkey);
@@ -69,7 +75,9 @@ public sealed class AppSettings
             Dictionary = Dictionary.Select(entry => new DictionaryEntry { Heard = entry.Heard, Replacement = entry.Replacement }).ToList(),
             Vocabulary = Vocabulary.ToList(),
             SpokenCommands = SpokenCommands,
-            WakePhrase = WakePhrase
+            WakePhrase = WakePhrase,
+            WakeStartPhrase = WakeStartPhrase,
+            WakeStopPhrase = WakeStopPhrase
         };
     }
 }

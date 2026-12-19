@@ -30,12 +30,13 @@ public sealed class DictationSession : IDisposable
     private string _currentPreview = string.Empty;
     private readonly string _wakePrefix = string.Empty;
     private int _stopPhraseRaised;
+    private readonly WakePhrase? _stopPhrase;
 
     /// <param name="wakePrefix">
     /// For a dictation started by the wake phrase, whatever was said after the phrase in the same
-    /// breath (null otherwise). It starts the transcript, and "stop transcription" ends it.
+    /// breath (null otherwise). It starts the transcript, and <paramref name="stopPhrase"/> ends it.
     /// </param>
-    public DictationSession(RecordingSession recording, bool handsFree, AppSettings settings, WhisperTranscriber transcriber, TranscriptDictionary dictionary, AppLogger logger, CancellationToken lifetime, string? wakePrefix = null)
+    public DictationSession(RecordingSession recording, bool handsFree, AppSettings settings, WhisperTranscriber transcriber, TranscriptDictionary dictionary, AppLogger logger, CancellationToken lifetime, string? wakePrefix = null, WakePhrase? stopPhrase = null)
     {
         Recording = recording;
         HandsFree = handsFree;
@@ -47,13 +48,14 @@ public sealed class DictationSession : IDisposable
         if (wakePrefix is not null)
         {
             StartedByWakePhrase = true;
+            _stopPhrase = stopPhrase ?? new WakePhrase(WakePhrase.DefaultStop);
             var prefix = Polish(wakePrefix);
             // Words said right after the phrase start the text, so they start a sentence.
             _wakePrefix = _earlierPreview = prefix.Length > 0 ? char.ToUpper(prefix[0]) + prefix[1..] : prefix;
         }
     }
 
-    /// <summary>True when the wake phrase started this dictation; saying "stop transcription" then ends it.</summary>
+    /// <summary>True when the wake phrase started this dictation; saying the stop phrase then ends it.</summary>
     public bool StartedByWakePhrase { get; }
 
     /// <summary>Raised once, from a background thread, when the stop phrase is heard.</summary>
@@ -84,7 +86,7 @@ public sealed class DictationSession : IDisposable
 
     public void StartPreview()
     {
-        // A wake-phrase dictation needs the running transcription to hear "stop transcription".
+        // A wake-phrase dictation needs the running transcription to hear the stop phrase.
         if (_settings.LivePreview || StartedByWakePhrase)
         {
             _previewLoop = Task.Run(() => RunPreviewAsync(_previewCancellation.Token));
@@ -148,7 +150,7 @@ public sealed class DictationSession : IDisposable
         }
 
         var text = TranscriptComposer.Compose(segments, screenshots.Select(screenshot => screenshot.Path).ToList(), _dictionary, _settings.SpokenCommands);
-        return StartedByWakePhrase ? JoinPreview(_wakePrefix, WakePhrase.TrimAtStop(text)) : text;
+        return _stopPhrase is null ? text : JoinPreview(_wakePrefix, _stopPhrase.TrimFrom(text));
     }
 
     /// <summary>
@@ -192,9 +194,9 @@ public sealed class DictationSession : IDisposable
                 var raw = await TranscribeRangeAsync(chunkStart, end, verbose: false, cancellationToken);
                 lastEnd = end;
                 var text = Polish(raw);
-                if (StartedByWakePhrase && WakePhrase.ContainsStop(text))
+                if (_stopPhrase is not null && _stopPhrase.IsIn(text))
                 {
-                    text = WakePhrase.TrimAtStop(text);
+                    text = _stopPhrase.TrimFrom(text);
                     if (Interlocked.Exchange(ref _stopPhraseRaised, 1) == 0) StopPhraseHeard?.Invoke();
                 }
 

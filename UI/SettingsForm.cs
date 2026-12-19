@@ -32,6 +32,8 @@ public sealed class SettingsForm : Form
     private readonly DictionaryEditor _dictionaryEditor;
     private readonly CheckBox _spokenCommandsCheckbox;
     private readonly CheckBox _wakePhraseCheckbox;
+    private readonly TextBox _wakeStartTextBox;
+    private readonly TextBox _wakeStopTextBox;
     private readonly TextBox _vocabularyTextBox;
     private List<DictionaryEntry> _dictionary;
     private HotkeyGesture _hotkey;
@@ -84,11 +86,15 @@ public sealed class SettingsForm : Form
         _keepModelLoadedCheckbox = CreateCheckBox("Keep the model loaded for faster results", settings.KeepModelLoaded,
             "Keep the speech model loaded for faster transcription");
 
-        _dictionaryEditor = new DictionaryEditor(settings.Dictionary, ColumnWidth, listHeight: 390);
+        _dictionaryEditor = new DictionaryEditor(settings.Dictionary, ColumnWidth, listHeight: 150);
         _spokenCommandsCheckbox = CreateCheckBox("Act on \"new line\", \"new paragraph\", and \"scratch that\"", settings.SpokenCommands,
             "Act on the spoken commands new line, new paragraph, and scratch that");
-        _wakePhraseCheckbox = CreateCheckBox("Start hands-free dictation when I say \"start transcription\"", settings.WakePhrase,
-            "Start hands-free dictation when I say start transcription");
+        _wakePhraseCheckbox = CreateCheckBox("Start hands-free dictation when I say the start phrase", settings.WakePhrase,
+            "Start hands-free dictation when I say the start phrase");
+        _wakeStartTextBox = CreateTextBox(settings.WakeStartPhrase, "Start phrase");
+        _wakeStartTextBox.PlaceholderText = WakePhrase.DefaultStart;
+        _wakeStopTextBox = CreateTextBox(settings.WakeStopPhrase, "Stop phrase");
+        _wakeStopTextBox.PlaceholderText = WakePhrase.DefaultStop;
         _vocabularyTextBox = CreateTextBox(string.Join(", ", settings.Vocabulary), "Names and terms for Whisper to expect, separated by commas");
         _vocabularyTextBox.PlaceholderText = "Kubernetes, Priya, PostgreSQL";
 
@@ -144,16 +150,22 @@ public sealed class SettingsForm : Form
         AddField(left, "Live preview", _livePreviewCheckbox);
         left.Controls.Add(WithMargin(Helper("Transcribes in the background while you speak, which keeps the CPU busy."), new Padding(0, 2, 0, 0)));
         AddField(left, "Wake phrase", _wakePhraseCheckbox);
-        left.Controls.Add(WithMargin(Helper("Say \"stop transcription\" or press the shortcut to finish. While idle, MurmurKey keeps the microphone open and transcribes anything said nearby to listen for the phrase, which uses CPU whenever someone talks. Nothing it hears is saved."), new Padding(0, 2, 0, 0)));
-        AddSection(left, "Recognition");
-        AddField(left, "Speech model", _modelComboBox);
-        left.Controls.Add(WithMargin(_autoDownloadCheckbox, new Padding(0, 12, 0, 0)));
-        left.Controls.Add(WithMargin(_keepModelLoadedCheckbox, new Padding(0, 8, 0, 0)));
-        left.Controls.Add(WithMargin(Helper("Keeping the model loaded uses memory for as long as MurmurKey runs."), new Padding(0, 6, 0, 0)));
+        var phraseWidth = (ColumnWidth - 16) / 2;
+        var phrases = Row(Column(phraseWidth), Column(phraseWidth));
+        phrases.Controls[1].Margin = new Padding(16, 0, 0, 0);
+        AddField((FlowLayoutPanel)phrases.Controls[0], "Start phrase", new InputShell(_wakeStartTextBox) { Dock = DockStyle.None, Size = new Size(phraseWidth, FieldHeight) });
+        AddField((FlowLayoutPanel)phrases.Controls[1], "Stop phrase", new InputShell(_wakeStopTextBox) { Dock = DockStyle.None, Size = new Size(phraseWidth, FieldHeight) });
+        left.Controls.Add(phrases);
+        left.Controls.Add(WithMargin(Helper("Two or three distinct words that you would not say otherwise work best. Close mishearings still count. While idle, MurmurKey keeps the microphone open and transcribes speech nearby to listen for the phrase, which uses CPU whenever someone talks; nothing it hears is saved."), new Padding(0, 6, 0, 0)));
 
         var right = Column(ColumnWidth);
         right.Margin = new Padding(ColumnGap, 0, 0, 0);
-        AddSection(right, "Dictionary", first: true);
+        AddSection(right, "Recognition", first: true);
+        AddField(right, "Speech model", _modelComboBox);
+        right.Controls.Add(WithMargin(_autoDownloadCheckbox, new Padding(0, 12, 0, 0)));
+        right.Controls.Add(WithMargin(_keepModelLoadedCheckbox, new Padding(0, 8, 0, 0)));
+        right.Controls.Add(WithMargin(Helper("Keeping the model loaded uses memory for as long as MurmurKey runs."), new Padding(0, 6, 0, 0)));
+        AddSection(right, "Dictionary");
         right.Controls.Add(WithMargin(Helper("Fix words Whisper keeps getting wrong. Corrections match whole words in any capitalization; leave \"Replace with\" empty to remove a word, such as \"um\"."), new Padding(0, 14, 0, 14)));
         right.Controls.Add(_dictionaryEditor);
         AddField(right, "Names and terms", Shell(_vocabularyTextBox),
@@ -262,6 +274,8 @@ public sealed class SettingsForm : Form
         LivePreview = _livePreviewCheckbox.Checked,
         SpokenCommands = _spokenCommandsCheckbox.Checked,
         WakePhrase = _wakePhraseCheckbox.Checked,
+        WakeStartPhrase = _wakeStartTextBox.Text.Trim(),
+        WakeStopPhrase = _wakeStopTextBox.Text.Trim(),
         Vocabulary = VocabularyPrompt.ParseTerms(_vocabularyTextBox.Text),
         Dictionary = _dictionary
     };

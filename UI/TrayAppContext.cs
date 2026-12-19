@@ -233,7 +233,7 @@ public sealed class TrayAppContext : ApplicationContext
             _settings = ValidateSettings(form.UpdatedSettings);
             _dictionary = new TranscriptDictionary(_settings.Dictionary);
             _settingsStore.Save(_settings);
-            _logger.Info($"Settings saved. hotkey='{_settings.Hotkey}', selected_model='{_settings.SelectedModel}', model_path='{_settings.WhisperModelPath}', auto_download={_settings.AutoDownloadModel}, microphone='{_settings.MicrophoneName}', keep_model_loaded={_settings.KeepModelLoaded}, live_preview={_settings.LivePreview}, dictionary_rules={_settings.Dictionary.Count}, vocabulary_terms={_settings.Vocabulary.Count}, spoken_commands={_settings.SpokenCommands}, wake_phrase={_settings.WakePhrase}");
+            _logger.Info($"Settings saved. hotkey='{_settings.Hotkey}', selected_model='{_settings.SelectedModel}', model_path='{_settings.WhisperModelPath}', auto_download={_settings.AutoDownloadModel}, microphone='{_settings.MicrophoneName}', keep_model_loaded={_settings.KeepModelLoaded}, live_preview={_settings.LivePreview}, dictionary_rules={_settings.Dictionary.Count}, vocabulary_terms={_settings.Vocabulary.Count}, spoken_commands={_settings.SpokenCommands}, wake_phrase={_settings.WakePhrase}, wake_start='{_settings.WakeStartPhrase}', wake_stop='{_settings.WakeStopPhrase}'");
             StopWakeListener();
             if (_dashboard is { IsDisposed: false }) _dashboard.SetHotkey(GetCurrentHotkey().ToDisplayString());
             ShowStatus($"Settings saved. Hold {GetCurrentHotkey().ToDisplayString()} to dictate.", balloon: true);
@@ -458,7 +458,7 @@ public sealed class TrayAppContext : ApplicationContext
             return;
         }
 
-        var dictation = new DictationSession(recording, handsFree, _settings.Clone(), _transcriber, _dictionary, _logger, _applicationLifetime.Token, wakePrefix);
+        var dictation = new DictationSession(recording, handsFree, _settings.Clone(), _transcriber, _dictionary, _logger, _applicationLifetime.Token, wakePrefix, new WakePhrase(_settings.WakeStopPhrase));
         dictation.StopPhraseHeard += () => UpdateTray(() =>
         {
             if (ReferenceEquals(_dictation, dictation) && !dictation.Discard)
@@ -477,7 +477,7 @@ public sealed class TrayAppContext : ApplicationContext
         if (handsFree)
         {
             var screenshotHint = GetCurrentHotkey().Key == Keys.RMenu ? string.Empty : " · Right Alt: screenshot";
-            var finish = wakePrefix is null ? $"Press {hotkeyName} to finish" : $"Say \"stop transcription\" or press {hotkeyName} to finish";
+            var finish = wakePrefix is null ? $"Press {hotkeyName} to finish" : $"Say \"{_settings.WakeStopPhrase}\" or press {hotkeyName} to finish";
             DashboardStatus($"Hands-free listening... {finish}.", AppActivity.Listening);
             Overlay.ShowState(AppActivity.Listening, "Hands-free listening", finish + screenshotHint);
             if (wakePrefix is { Length: > 0 }) Overlay.SetPreview(wakePrefix);
@@ -521,7 +521,7 @@ public sealed class TrayAppContext : ApplicationContext
             var settings = _settings.Clone();
             settings.Vocabulary = new();
             settings.Dictionary = new();
-            var listener = new WakeWordListener(deviceNumber, (path, token) => _transcriber.TranscribeAsync(settings, path, token, verbose: false), _logger);
+            var listener = new WakeWordListener(deviceNumber, new WakePhrase(settings.WakeStartPhrase), (path, token) => _transcriber.TranscribeAsync(settings, path, token, verbose: false), _logger);
             listener.Detected += after => UpdateTray(() => OnWakePhrase(listener, after));
             listener.Start();
             _wakeListener = listener;
@@ -530,7 +530,7 @@ public sealed class TrayAppContext : ApplicationContext
         catch (Exception ex)
         {
             _logger.Error("Could not start listening for the wake phrase.", ex);
-            ShowStatus("Could not listen for \"start transcription\". Check the microphone.", balloon: true, activity: AppActivity.Attention);
+            ShowStatus($"Could not listen for \"{_settings.WakeStartPhrase}\". Check the microphone.", balloon: true, activity: AppActivity.Attention);
         }
     }
 
@@ -850,6 +850,8 @@ public sealed class TrayAppContext : ApplicationContext
         }
 
         settings.Vocabulary = VocabularyPrompt.ParseTerms(string.Join(',', settings.Vocabulary ?? new()));
+        settings.WakeStartPhrase = new WakePhrase(settings.WakeStartPhrase ?? string.Empty).IsEmpty ? WakePhrase.DefaultStart : settings.WakeStartPhrase!.Trim();
+        settings.WakeStopPhrase = new WakePhrase(settings.WakeStopPhrase ?? string.Empty).IsEmpty ? WakePhrase.DefaultStop : settings.WakeStopPhrase!.Trim();
         settings.SampleRate = Math.Clamp(settings.SampleRate, 8000, 48000);
         settings.Channels = Math.Clamp(settings.Channels, 1, 2);
         settings.ThreadCount = Math.Clamp(settings.ThreadCount, 1, 64);

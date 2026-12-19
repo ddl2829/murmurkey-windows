@@ -5,7 +5,7 @@ namespace WindowsPtt.Services;
 /// <summary>
 /// Listens on the microphone between dictations for the wake phrase. A simple level detector
 /// cuts the audio into utterances (speech followed by a pause); each one is transcribed and
-/// checked for "start transcription". Nothing is kept: audio lives in memory until its utterance
+/// checked for the start phrase. Nothing is kept: audio lives in memory until its utterance
 /// is checked, and the temporary WAV is deleted right after.
 /// </summary>
 public sealed class WakeWordListener : IDisposable
@@ -16,9 +16,14 @@ public sealed class WakeWordListener : IDisposable
     private static readonly TimeSpan EndSilence = TimeSpan.FromMilliseconds(500);
     private static readonly TimeSpan MinimumSpeech = TimeSpan.FromMilliseconds(400);
     private static readonly TimeSpan MaximumUtterance = TimeSpan.FromSeconds(5);
+    // Long speech is cut into 5 s pieces; each piece repeats the end of the last, so a phrase
+    // spoken across a cut is still heard whole.
+    private static readonly TimeSpan CutOverlap = TimeSpan.FromMilliseconds(1500);
+    private const double MinimumThreshold = 0.008;
 
     private readonly WaveInEvent _waveIn;
     private readonly Func<string, CancellationToken, Task<string>> _transcribe;
+    private readonly WakePhrase _phrase;
     private readonly AppLogger _logger;
     private readonly CancellationTokenSource _stopping = new();
     private readonly Queue<byte[]> _preRoll = new();
@@ -28,11 +33,13 @@ public sealed class WakeWordListener : IDisposable
     private bool _inSpeech;
     private TimeSpan _speech;
     private TimeSpan _silence;
-    private int _checking;
+    private bool _checking;
+    private (byte[] Audio, TimeSpan Speech)? _waiting;
     private bool _disposed;
 
-    public WakeWordListener(int deviceNumber, Func<string, CancellationToken, Task<string>> transcribe, AppLogger logger)
+    public WakeWordListener(int deviceNumber, WakePhrase phrase, Func<string, CancellationToken, Task<string>> transcribe, AppLogger logger)
     {
+        _phrase = phrase;
         _transcribe = transcribe;
         _logger = logger;
         _waveIn = new WaveInEvent
@@ -63,7 +70,7 @@ public sealed class WakeWordListener : IDisposable
         var buffer = e.Buffer.AsSpan(0, e.BytesRecorded).ToArray();
         var duration = TimeSpan.FromSeconds((double)buffer.Length / (SampleRate * 2));
         var level = Level(buffer);
-        var threshold = Math.Max(0.012, _noiseFloor * 3.5);
+        var threshold = Math.Max(MinimumThreshold, _noiseFloor * 3.5);
 
         if (!_inSpeech)
         {
@@ -98,47 +105,91 @@ public sealed class WakeWordListener : IDisposable
         }
 
         var length = TimeSpan.FromSeconds((double)_utterance.Length / (SampleRate * 2));
-        if (_silence >= EndSilence || length >= MaximumUtterance)
+        if (_silence >= EndSilence)
         {
             _inSpeech = false;
-            if (_speech >= MinimumSpeech) Check(_utterance.ToArray());
+            if (_speech >= MinimumSpeech) Queue(_utterance.ToArray(), _speech);
+        }
+        else if (length >= MaximumUtterance)
+        {
+            var audio = _utterance.ToArray();
+            if (_speech >= MinimumSpeech) Queue(audio, _speech);
+            // Still talking: carry the end of this piece into the next one.
+            var overlap = (int)(CutOverlap.TotalSeconds * SampleRate) * 2;
+            _utterance.SetLength(0);
+            _utterance.Write(audio, audio.Length - overlap, overlap);
+            _speech = CutOverlap;
         }
     }
 
-    /// <summary>Transcribes one utterance unless an earlier one is still being checked; then it is skipped.</summary>
-    private void Check(byte[] audio)
+    /// <summary>
+    /// Checks utterances one at a time. While one is being checked, the newest arrival waits its
+    /// turn; an older waiting one is dropped, since the newest is likeliest to hold the phrase.
+    /// </summary>
+    private void Queue(byte[] audio, TimeSpan speech)
     {
-        if (Interlocked.CompareExchange(ref _checking, 1, 0) != 0) return;
-        _ = Task.Run(async () =>
+        if (_checking)
         {
-            var path = Path.Combine(Path.GetTempPath(), $"windows-ptt-wake-{Guid.NewGuid():N}.wav");
-            try
+            _waiting = (audio, speech);
+            return;
+        }
+
+        _checking = true;
+        _ = CheckAsync(audio, speech);
+    }
+
+    private async Task CheckAsync(byte[] audio, TimeSpan speech)
+    {
+        await Task.Yield();
+        while (true)
+        {
+            await CheckOneAsync(audio, speech);
+            lock (_sync)
             {
-                await using (var writer = new WaveFileWriter(path, new WaveFormat(SampleRate, 16, 1)))
+                if (_waiting is not { } next || _disposed)
                 {
-                    writer.Write(audio, 0, audio.Length);
+                    _waiting = null;
+                    _checking = false;
+                    return;
                 }
 
-                var text = await _transcribe(path, _stopping.Token);
-                if (!_stopping.IsCancellationRequested && WakePhrase.TryFindStart(text, out var after))
-                {
-                    _logger.Info("Wake phrase heard.");
-                    Detected?.Invoke(after);
-                }
+                (audio, speech) = next;
+                _waiting = null;
             }
-            catch (OperationCanceledException) when (_stopping.IsCancellationRequested)
+        }
+    }
+
+    private async Task CheckOneAsync(byte[] audio, TimeSpan speech)
+    {
+        var path = Path.Combine(Path.GetTempPath(), $"windows-ptt-wake-{Guid.NewGuid():N}.wav");
+        try
+        {
+            await using (var writer = new WaveFileWriter(path, new WaveFormat(SampleRate, 16, 1)))
             {
+                writer.Write(audio, 0, audio.Length);
             }
-            catch (Exception ex)
+
+            var started = System.Diagnostics.Stopwatch.GetTimestamp();
+            var text = await _transcribe(path, _stopping.Token);
+            var heard = _phrase.TryFind(text, out var after);
+            // No text is logged: this is whatever was said near the microphone.
+            _logger.Info($"Wake phrase check. speech_ms={speech.TotalMilliseconds:N0}, words={text.Split(' ', StringSplitOptions.RemoveEmptyEntries).Length}, heard={heard}, elapsed_ms={System.Diagnostics.Stopwatch.GetElapsedTime(started).TotalMilliseconds:N0}");
+            if (heard && !_stopping.IsCancellationRequested)
             {
-                _logger.Error("Wake phrase check failed.", ex);
+                Detected?.Invoke(after);
             }
-            finally
-            {
-                try { File.Delete(path); } catch (IOException) { } catch (UnauthorizedAccessException) { }
-                Interlocked.Exchange(ref _checking, 0);
-            }
-        });
+        }
+        catch (OperationCanceledException) when (_stopping.IsCancellationRequested)
+        {
+        }
+        catch (Exception ex)
+        {
+            _logger.Error("Wake phrase check failed.", ex);
+        }
+        finally
+        {
+            try { File.Delete(path); } catch (IOException) { } catch (UnauthorizedAccessException) { }
+        }
     }
 
     private static double Level(byte[] buffer)

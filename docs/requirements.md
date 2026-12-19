@@ -17,7 +17,7 @@ implementation is considered complete.
 | Voice activity detection | Planned | Trim silence and optionally start/stop hands-free without losing intentional pauses. |
 | Long-form recording | Planned | No arbitrary short-utterance assumption; pause/resume, duration, and interruption recovery. |
 | Audio format configuration | Partial | Sample rate and channels are configurable; compatibility guidance and validation are absent. |
-| Wake phrase | Partial | Opt-in: "start transcription" starts hands-free dictation and "stop transcription" ends it, recognized locally by Whisper on utterances cut by a level detector. No false-positive measurements, battery targets, or custom phrase yet. |
+| Wake phrase | Partial | Opt-in, configurable start and stop phrases (default "start transcription" and "stop transcription"), recognized locally by Whisper on utterances cut by a level detector, with tolerant matching. No false-positive measurements or battery targets yet. |
 
 ## 2. Speech recognition
 

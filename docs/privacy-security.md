@@ -17,7 +17,7 @@ Verified against the current code:
   cloud clipboard sync skip it. The dashboard's manual copy action does not set
   these formats.
 - The latest 500 accepted transcripts are retained in plaintext `history.json` under `%LocalAppData%\MurmurKey`, with timestamps, elapsed time, and paste status. Clear history removes these records but does not remove diagnostic logs.
-- With the opt-in wake phrase, the microphone stays open while idle; each burst of speech is held in memory, written to a temporary WAV, transcribed locally to look for "start transcription", and deleted. Its text is not logged or saved.
+- With the opt-in wake phrase, the microphone stays open while idle; each burst of speech is held in memory, written to a temporary WAV, transcribed locally to look for the start phrase, and deleted. Its text is not logged or saved; each check logs only its length, word count, and result.
 - There is no account, telemetry, cloud transcription, or deliberate audio history in the current implementation.
 
 ## Local/offline product invariant
