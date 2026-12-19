@@ -133,6 +133,7 @@ public sealed class TrayAppContext : ApplicationContext
         {
             _disposed = true;
             _applicationLifetime.Dispose();
+            _transcriber.Dispose();
             _exitSignalRegistration.Unregister(null);
             _exitSignal.Dispose();
             _keyboardHook.Dispose();
@@ -229,7 +230,7 @@ public sealed class TrayAppContext : ApplicationContext
             _settings = ValidateSettings(form.UpdatedSettings);
             _dictionary = new TranscriptDictionary(_settings.Dictionary);
             _settingsStore.Save(_settings);
-            _logger.Info($"Settings saved. hotkey='{_settings.Hotkey}', selected_model='{_settings.SelectedModel}', model_path='{_settings.WhisperModelPath}', auto_download={_settings.AutoDownloadModel}, microphone='{_settings.MicrophoneName}', live_preview={_settings.LivePreview}, dictionary_rules={_settings.Dictionary.Count}");
+            _logger.Info($"Settings saved. hotkey='{_settings.Hotkey}', selected_model='{_settings.SelectedModel}', model_path='{_settings.WhisperModelPath}', auto_download={_settings.AutoDownloadModel}, microphone='{_settings.MicrophoneName}', keep_model_loaded={_settings.KeepModelLoaded}, live_preview={_settings.LivePreview}, dictionary_rules={_settings.Dictionary.Count}");
             if (_dashboard is { IsDisposed: false }) _dashboard.SetHotkey(GetCurrentHotkey().ToDisplayString());
             ShowStatus($"Settings saved. Hold {GetCurrentHotkey().ToDisplayString()} to dictate.", balloon: true);
             _applicationLifetime.Track(EnsureModelReadyAsync(announceReady: false));
@@ -848,6 +849,13 @@ public sealed class TrayAppContext : ApplicationContext
             {
                 return;
             }
+
+            if (_settings.KeepModelLoaded)
+            {
+                DashboardStatus("Loading speech model...", AppActivity.Preparing);
+            }
+
+            await _transcriber.WarmUpAsync(_settings.Clone(), _applicationLifetime.Token);
 
             var ready = $"Ready. Hold {GetCurrentHotkey().ToDisplayString()} to dictate.";
             if (announceReady)

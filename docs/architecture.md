@@ -35,6 +35,8 @@ Current durable locations:
 
 Dictation input: holding the shortcut records until release; presses under 0.3 s are taps and are discarded. Two taps within 0.4 s start hands-free recording, which the next press ends. In hands-free mode, the hook swallows Right Alt and marks a screenshot at the current audio offset. Capture runs after the hook callback returns, because a slow low-level hook is removed by Windows. When recording ends, each audio segment between screenshots is transcribed separately and the screenshot paths are interleaved with the text. The overlay is a no-activate, click-through, topmost window excluded from screen capture.
 
+Recognition: `WhisperTranscriber` sends each clip to a resident `whisper-server` (`WhisperServer`) on a free loopback port, so the model loads once. Each request sets `audio_ctx` to the clip length plus 2 s, rounded up to 64 frames with a minimum of 384. Clips longer than about 28 s use the full 1500-frame window. The server is restarted when its executable, model, or thread count changes, and it is assigned to a kill-on-close job object so it cannot outlive MurmurKey. If the server is missing, fails to start, or a request fails, the clip is transcribed with `whisper-cli` and the user's argument template. A server that failed to start is not retried until those settings change.
+
 Install and restart: the `InstallAndRestartAfterPublish` MSBuild target runs `scripts/install-and-restart.ps1` after every Release publish. The app listens on the named auto-reset event `Local\MurmurKey.Exit` and exits gracefully when it is signaled. The script signals until no copy remains, stops any copy still running after the timeout, then copies and starts the new build.
 
 Current strengths:

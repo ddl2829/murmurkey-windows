@@ -20,6 +20,7 @@ public sealed class SettingsForm : Form
     private readonly ComboBox _microphoneComboBox;
     private readonly TextBox _whisperModelTextBox;
     private readonly CheckBox _autoDownloadCheckbox;
+    private readonly CheckBox _keepModelLoadedCheckbox;
     private readonly TextBox _argumentsTextBox;
     private readonly NumericUpDown _threadCountInput;
     private readonly NumericUpDown _sampleRateInput;
@@ -94,6 +95,15 @@ public sealed class SettingsForm : Form
             Checked = settings.AutoDownloadModel,
             ForeColor = Ink,
             AccessibleName = "Automatically download the selected model when missing",
+            Margin = Padding.Empty
+        };
+        _keepModelLoadedCheckbox = new CheckBox
+        {
+            Text = "Keep the model loaded for faster results (uses memory while MurmurKey runs)",
+            AutoSize = true,
+            Checked = settings.KeepModelLoaded,
+            ForeColor = Ink,
+            AccessibleName = "Keep the speech model loaded for faster transcription",
             Margin = Padding.Empty
         };
         _argumentsTextBox = CreateTextBox(settings.WhisperArgumentsTemplate, "Whisper CLI argument template", multiline: true, height: 82);
@@ -275,6 +285,7 @@ public sealed class SettingsForm : Form
         SelectedModel = _modelComboBox.SelectedItem?.ToString() ?? WhisperModelCatalog.DefaultModel,
         WhisperModelPath = _whisperModelTextBox.Text.Trim(),
         AutoDownloadModel = _autoDownloadCheckbox.Checked,
+        KeepModelLoaded = _keepModelLoadedCheckbox.Checked,
         WhisperArgumentsTemplate = _argumentsTextBox.Text.Trim(),
         ThreadCount = (int)_threadCountInput.Value,
         Hotkey = _hotkey.ToString(),
@@ -528,6 +539,7 @@ public sealed class SettingsForm : Form
         };
         panel.Controls.Add(_modelComboBox);
         panel.Controls.Add(_autoDownloadCheckbox);
+        panel.Controls.Add(_keepModelLoadedCheckbox);
         return panel;
     }
 
@@ -547,7 +559,7 @@ public sealed class SettingsForm : Form
         panel.RowStyles.Add(new RowStyle(SizeType.AutoSize));
         _argumentsTextBox.Dock = DockStyle.Fill;
         panel.Controls.Add(_argumentsTextBox, 0, 0);
-        panel.Controls.Add(CreateHelperLabel("Tokens: {model}, {input}, {output_base}, and {threads}."), 0, 1);
+        panel.Controls.Add(CreateHelperLabel("Tokens: {model}, {input}, {output_base}, and {threads}.\nUsed only when the model is not kept loaded, or if the background server fails."), 0, 1);
         return panel;
     }
 

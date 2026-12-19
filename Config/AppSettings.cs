@@ -15,6 +15,9 @@ public sealed class AppSettings
 
     public bool AutoDownloadModel { get; set; } = true;
 
+    /// <summary>Keep whisper-server running with the model in memory so clips skip the model load.</summary>
+    public bool KeepModelLoaded { get; set; } = true;
+
     public string WhisperArgumentsTemplate { get; set; } =
         "-m \"{model}\" -f \"{input}\" -otxt -of \"{output_base}\" -t {threads} -np";
 
@@ -46,6 +49,7 @@ public sealed class AppSettings
             SelectedModel = SelectedModel,
             WhisperModelPath = WhisperModelPath,
             AutoDownloadModel = AutoDownloadModel,
+            KeepModelLoaded = KeepModelLoaded,
             WhisperArgumentsTemplate = WhisperArgumentsTemplate,
             ThreadCount = ThreadCount,
             Hotkey = Hotkey,
