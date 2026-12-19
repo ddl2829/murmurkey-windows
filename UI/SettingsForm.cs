@@ -7,8 +7,8 @@ using WindowsPtt.Services;
 namespace WindowsPtt.UI;
 
 /// <summary>
-/// Settings in two columns that the window sizes itself to, so every field is visible without
-/// scrolling; showing the advanced settings grows the window.
+/// Settings on two tabs, General and Advanced, each in two columns. The window sizes itself to the
+/// taller tab, so every field is visible without scrolling and switching tabs never resizes it.
 /// </summary>
 public sealed class SettingsForm : Form
 {
@@ -34,6 +34,8 @@ public sealed class SettingsForm : Form
     private HotkeyGesture _hotkey;
     private bool _capturingHotkey;
     private Keys? _pendingModifierKey;
+    private Action<bool> _showTab = _ => { };
+    private bool _advancedShown;
 
     public SettingsForm(AppSettings settings)
     {
@@ -110,7 +112,11 @@ public sealed class SettingsForm : Form
 
         var header = Column(ColumnWidth * 2 + ColumnGap);
         header.Controls.Add(new WrapLabel("Settings", Theme.Semibold(18), Theme.Ink, ColumnWidth));
-        header.Controls.Add(new WrapLabel("Choose how you start dictating, what MurmurKey listens with, and how it fixes words.", Theme.Regular(10), Theme.Muted, ColumnWidth * 2 + ColumnGap) { Margin = new Padding(0, 4, 0, 8) });
+        header.Controls.Add(new WrapLabel("Choose how you start dictating, what MurmurKey listens with, and how it fixes words.", Theme.Regular(10), Theme.Muted, ColumnWidth * 2 + ColumnGap) { Margin = new Padding(0, 4, 0, 16) });
+        var generalTab = new TabButton("General");
+        var advancedTab = new TabButton("Advanced") { Margin = new Padding(24, 0, 0, 0) };
+        header.Controls.Add(Row(generalTab, advancedTab));
+        header.Controls.Add(new Panel { Size = new Size(ColumnWidth * 2 + ColumnGap, 1), BackColor = Theme.Border, Margin = new Padding(0, 0, 0, 24) });
         root.Controls.Add(header, 0, 0);
 
         var left = Column(ColumnWidth);
@@ -140,45 +146,60 @@ public sealed class SettingsForm : Form
         AddField(right, "Corrections", Boxed(_dictionaryTextBox, 132),
             $"One rule per line: heard {TranscriptDictionary.Separator} replacement, for example \"cloud code {TranscriptDictionary.Separator} Claude Code\". Rules match whole words in any capitalization. Leave the replacement empty to remove a word.");
 
-        var advancedToggle = new CheckBox
-        {
-            Text = "Show advanced settings",
-            AutoSize = true,
-            ForeColor = Theme.Accent,
-            Font = Theme.Semibold(10),
-            AccessibleName = "Show advanced settings",
-            AccessibleDescription = "Show or hide engine paths, command arguments, and audio settings.",
-            Margin = new Padding(0, 20, 0, 0)
-        };
-        right.Controls.Add(advancedToggle);
-
-        var advanced = Column(ColumnWidth);
-        AddSection(advanced, "Whisper engine");
-        AddField(advanced, "whisper-cli executable", Shell(_whisperExeTextBox));
-        AddField(advanced, "Model file", Shell(_whisperModelTextBox));
-        AddField(advanced, "Command-line arguments", Boxed(_argumentsTextBox, 72),
+        var engine = Column(ColumnWidth);
+        AddSection(engine, "Whisper engine", first: true);
+        AddField(engine, "whisper-cli executable", Shell(_whisperExeTextBox));
+        AddField(engine, "Model file", Shell(_whisperModelTextBox));
+        AddField(engine, "Command-line arguments", Boxed(_argumentsTextBox, 72),
             "Tokens: {model}, {input}, {output_base}, and {threads}. Used only when the model isn't kept loaded, or if the background server fails.");
-        AddSection(advanced, "Audio");
+
+        var audio = Column(ColumnWidth);
+        audio.Margin = new Padding(ColumnGap, 0, 0, 0);
+        AddSection(audio, "Audio", first: true);
         var numberWidth = (ColumnWidth - 2 * 16) / 3;
-        var audio = new FlowLayoutPanel { AutoSize = true, WrapContents = false, Margin = Padding.Empty };
+        var numbers = new FlowLayoutPanel { AutoSize = true, WrapContents = false, Margin = Padding.Empty };
         foreach (var (caption, input) in new[] { ("CPU threads", _threadCountInput), ("Sample rate (Hz)", _sampleRateInput), ("Channels", _channelsInput) })
         {
             var cell = Column(numberWidth);
-            cell.Margin = new Padding(audio.Controls.Count == 0 ? 0 : 16, 0, 0, 0);
+            cell.Margin = new Padding(numbers.Controls.Count == 0 ? 0 : 16, 0, 0, 0);
             input.Width = numberWidth;
             AddField(cell, caption, input);
-            audio.Controls.Add(cell);
+            numbers.Controls.Add(cell);
         }
 
-        advanced.Controls.Add(audio);
-        advanced.Visible = false;
-        right.Controls.Add(advanced);
-        advancedToggle.CheckedChanged += (_, _) => advanced.Visible = advancedToggle.Checked;
+        audio.Controls.Add(numbers);
 
-        var body = new FlowLayoutPanel { AutoSize = true, WrapContents = false, Margin = Padding.Empty };
-        body.Controls.Add(left);
-        body.Controls.Add(right);
-        root.Controls.Add(body, 0, 1);
+        var general = Row(left, right);
+        var advanced = Row(engine, audio);
+        // Both tabs share one page area sized to the taller tab, so switching never resizes the window.
+        var pages = new Panel { Margin = Padding.Empty };
+        void FitPages()
+        {
+            var generalSize = general.GetPreferredSize(Size.Empty);
+            var advancedSize = advanced.GetPreferredSize(Size.Empty);
+            pages.Size = new Size(Math.Max(generalSize.Width, advancedSize.Width), Math.Max(generalSize.Height, advancedSize.Height));
+        }
+
+        FitPages();
+        // Check boxes and owner-drawn lists settle their heights once their windows exist.
+        Load += (_, _) => FitPages();
+        pages.Controls.Add(general);
+        pages.Controls.Add(advanced);
+        root.Controls.Add(pages, 0, 1);
+
+        void ShowTab(bool showAdvanced)
+        {
+            general.Visible = !showAdvanced;
+            advanced.Visible = showAdvanced;
+            generalTab.Selected = !showAdvanced;
+            advancedTab.Selected = showAdvanced;
+            _advancedShown = showAdvanced;
+        }
+
+        generalTab.Click += (_, _) => ShowTab(false);
+        advancedTab.Click += (_, _) => ShowTab(true);
+        _showTab = ShowTab;
+        ShowTab(false);
 
         var buttons = new FlowLayoutPanel
         {
@@ -196,13 +217,6 @@ public sealed class SettingsForm : Form
         buttons.Controls.Add(saveButton);
         buttons.Controls.Add(cancelButton);
         root.Controls.Add(buttons, 0, 2);
-
-        // The window grows when advanced settings are shown; keep it on screen.
-        SizeChanged += (_, _) =>
-        {
-            var area = Screen.FromControl(this).WorkingArea;
-            if (Bottom > area.Bottom) Top = Math.Max(area.Top, area.Bottom - Height);
-        };
 
         FormClosing += (_, e) =>
         {
@@ -266,6 +280,12 @@ public sealed class SettingsForm : Form
             _hotkey = HotkeyGesture.FromKeyEvent(keyData);
             _hotkeyLabel.Text = _hotkey.ToDisplayString();
             EndHotkeyCapture();
+            return true;
+        }
+
+        if (keyData is (Keys.Control | Keys.Tab) or (Keys.Control | Keys.Shift | Keys.Tab))
+        {
+            _showTab(!_advancedShown);
             return true;
         }
 

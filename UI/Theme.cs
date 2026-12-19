@@ -182,6 +182,71 @@ internal sealed class WrapLabel : Label
         TextRenderer.DrawText(e.Graphics, Text, Font, ClientRectangle, ForeColor, Flags);
 }
 
+/// <summary>A flat tab: muted text, or accent text over a 3 px underline when selected.</summary>
+internal sealed class TabButton : Button
+{
+    private bool _selected;
+
+    public TabButton(string text)
+    {
+        Text = text;
+        Font = Theme.Semibold(10.5f);
+        FlatStyle = FlatStyle.Flat;
+        FlatAppearance.BorderSize = 0;
+        FlatAppearance.MouseOverBackColor = Theme.Canvas;
+        FlatAppearance.MouseDownBackColor = Theme.Canvas;
+        BackColor = Theme.Canvas;
+        UseVisualStyleBackColor = false;
+        Cursor = Cursors.Hand;
+        AutoSize = false;
+        Size = new Size(TextRenderer.MeasureText(text, Font, Size.Empty, TextFormatFlags.NoPadding).Width, 36);
+        Margin = Padding.Empty;
+        AccessibleRole = AccessibleRole.PageTab;
+    }
+
+    public bool Selected
+    {
+        get => _selected;
+        set
+        {
+            _selected = value;
+            AccessibleDescription = value ? "Selected" : null;
+            Invalidate();
+        }
+    }
+
+    protected override void OnPaint(PaintEventArgs e)
+    {
+        e.Graphics.Clear(BackColor);
+        var underline = (int)Math.Round(3 * DeviceDpi / 96d);
+        var color = _selected ? Theme.Accent : ClientRectangle.Contains(PointToClient(Cursor.Position)) ? Theme.Ink : Theme.Muted;
+        TextRenderer.DrawText(e.Graphics, Text, Font, new Rectangle(0, 0, Width, Height - underline), color,
+            TextFormatFlags.HorizontalCenter | TextFormatFlags.VerticalCenter | TextFormatFlags.NoPrefix | TextFormatFlags.NoPadding);
+        if (_selected)
+        {
+            using var brush = new SolidBrush(Theme.Accent);
+            e.Graphics.FillRectangle(brush, 0, Height - underline, Width, underline);
+        }
+
+        if (Focused && ShowFocusCues)
+        {
+            ControlPaint.DrawFocusRectangle(e.Graphics, new Rectangle(0, 0, Width, Height - underline));
+        }
+    }
+
+    protected override void OnMouseEnter(EventArgs e)
+    {
+        base.OnMouseEnter(e);
+        Invalidate();
+    }
+
+    protected override void OnMouseLeave(EventArgs e)
+    {
+        base.OnMouseLeave(e);
+        Invalidate();
+    }
+}
+
 /// <summary>A section title with a divider line under it.</summary>
 internal sealed class SectionHeading : Label
 {

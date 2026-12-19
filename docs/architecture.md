@@ -48,7 +48,7 @@ Current strengths:
 - Partial model/runtime/transcript/audio artifacts have cleanup paths.
 - A failed serialized operation releases its gate for later dictation.
 
-The Windows Forms dashboard presents local history, search, copy, status, and estimated typing time saved. Closing it leaves the tray application running. History writes replace the JSON file through a temporary file; dashboard totals cover retained records only. The dashboard and Settings share the colors and control styling in `UI/Theme.cs` (slate neutrals with the icon's cyan accent); the overlay uses a matching dark slate. Settings lays its fields out in two columns and sizes the window to them, so nothing scrolls; showing advanced settings grows the window.
+The Windows Forms dashboard presents local history, search, copy, status, and estimated typing time saved. Closing it leaves the tray application running. History writes replace the JSON file through a temporary file; dashboard totals cover retained records only. The dashboard and Settings share the colors and control styling in `UI/Theme.cs` (slate neutrals with the icon's cyan accent); the overlay uses a matching dark slate. Settings has General and Advanced tabs, each in two columns; the window sizes itself to the taller tab, so nothing scrolls and switching tabs (or Ctrl+Tab) never resizes it.
 
 ## Boundaries to introduce before capability growth
 

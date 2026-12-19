@@ -58,10 +58,10 @@ Use Settings to change the shortcut, microphone, speech model, live preview, or 
 
 ## Make it yours
 
-Your shortcut and speech model are front and center. **Show advanced settings** opens engine paths, command-line arguments, CPU threads, and audio options.
+Your shortcut and speech model are front and center. The **Advanced** tab holds engine paths, command-line arguments, CPU threads, and audio options.
 
 <p align="center">
-  <img src="docs/screenshots/settings.png" alt="MurmurKey settings in two columns: push to talk and recognition on the left, the dictionary and collapsed advanced settings on the right" width="760">
+  <img src="docs/screenshots/settings.png" alt="MurmurKey settings, General tab: push to talk and recognition on the left, the dictionary on the right" width="760">
 </p>
 
 <p align="center"><em>Everyday controls first. Technical options when you need them.</em></p>
@@ -93,7 +93,7 @@ Settings are saved under the current Windows user's LocalAppData directory:
 
 On first launch, MurmurKey creates `settings.json`. Saves are atomic. If the file cannot be read, MurmurKey starts with defaults, shows an error, and keeps a copy of the unreadable file as `settings.json.corrupt-<timestamp>`. Paths in that file are expanded absolute Windows paths. The default model is `small`; available models are `tiny.en`, `tiny`, `base.en`, `base`, `small.en`, `small`, `medium.en`, `medium`, `large-v3`, and `large-v3-turbo`.
 
-The Settings window puts your shortcut and speech model first. Expand **Show advanced settings** to edit runtime and model paths, audio format, thread count, and `whisper.cpp` command-line arguments. The command-line arguments apply only to `whisper-cli`, which runs when **Keep the model loaded** is off or the background server is unavailable. The server is started with the model path and thread count. The default arguments are:
+The Settings window puts your shortcut and speech model first. Open the **Advanced** tab to edit runtime and model paths, audio format, thread count, and `whisper.cpp` command-line arguments. The command-line arguments apply only to `whisper-cli`, which runs when **Keep the model loaded** is off or the background server is unavailable. The server is started with the model path and thread count. The default arguments are:
 
 ```text
 -m "{model}" -f "{input}" -otxt -of "{output_base}" -t {threads} -np
