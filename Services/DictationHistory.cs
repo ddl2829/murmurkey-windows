@@ -6,7 +6,11 @@ namespace WindowsPtt.Services;
 public sealed record DictationResult(DateTimeOffset CreatedAt, string Text, double ElapsedSeconds, bool Pasted)
 {
     public int Words => Regex.Matches(Text, @"\S+").Count;
-    public double SavedSeconds => Math.Max(0, Words * 60d / 40 - ElapsedSeconds);
+
+    /// <summary>Typing speed the time-saved estimate compares dictation against.</summary>
+    public const double TypingWordsPerMinute = 80;
+
+    public double SavedSeconds => Math.Max(0, Words * 60d / TypingWordsPerMinute - ElapsedSeconds);
 }
 
 public sealed class DictationHistory

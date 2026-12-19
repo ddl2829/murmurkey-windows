@@ -7,8 +7,9 @@ public sealed class DictationHistoryTests
     [Fact]
     public void EstimateSubtractsElapsedTimeAndNeverGoesNegative()
     {
-        var result = new DictationResult(DateTimeOffset.UtcNow, "one two three four", 2, true);
-        Assert.Equal(4, result.Words);
+        // Eight words take 6 seconds to type at 80 wpm; dictating them took 2.
+        var result = new DictationResult(DateTimeOffset.UtcNow, "one two three four five six seven eight", 2, true);
+        Assert.Equal(8, result.Words);
         Assert.Equal(4, result.SavedSeconds);
         Assert.Equal(0, (result with { ElapsedSeconds = 20 }).SavedSeconds);
     }

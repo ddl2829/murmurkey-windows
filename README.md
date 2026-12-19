@@ -25,7 +25,7 @@ For the reply you'd rather say aloud, the note you want to capture before it sli
 | Fix words it keeps getting wrong | Add dictionary rules such as `cloud code -> Claude Code` in Settings. They apply to every transcript before it is pasted. |
 | Find something you already said | Search and copy locally saved dictations, up to 500. Wide windows show history beside the full transcript. |
 | Get back to your work | Close the dashboard and keep dictating from the tray. A small badge on the tray icon shows what MurmurKey is doing: red while listening, blue while transcribing or preparing, orange when something needs attention, and no badge when ready. Double-click the tray icon to return. |
-| See what adds up | View retained word totals and estimated typing time saved, using a 40 wpm baseline minus recording and processing time. |
+| See what adds up | View retained word totals and estimated typing time saved, using an 80 wpm baseline minus recording and processing time. |
 
 Recognition runs locally once the engine and model are installed. First-run downloads need internet access. **Local storage is plain text:** history and diagnostic logs can contain your words. [See what is saved and how to clear it.](#privacy-and-data)
 
@@ -158,7 +158,7 @@ The next write after midnight goes to the new date's file; the app does not need
 - **Transcript history:** After a successful history file write, up to 500 accepted dictations are stored unencrypted in `history.json`, including text, timestamp, elapsed recording and processing time, and paste status. History does not recover work interrupted before saving. There is no automatic expiration. Clear history removes these records and resets dashboard totals after confirmation; it does not delete diagnostic logs.
 - **Diagnostic logs:** Plain-text daily logs are retained indefinitely unless you delete them. They may contain raw and filtered transcripts, paths, settings and model metadata, and exception details.
 - **Clipboard and paste:** MurmurKey replaces the current clipboard contents and does not restore them. The transcript is marked so Windows excludes it from clipboard history (Win+V) and cloud clipboard sync. If paste fails, the transcript is still saved in history. Paste uses simulated `Ctrl+V`; a successful paste status means the operation returned successfully, not that the focused app accepted or displayed the text.
-- **Time-saved estimate:** The dashboard estimates `max(0, words / 40 * 60 - elapsed seconds)` for each result. Totals cover retained history, not lifetime use.
+- **Time-saved estimate:** The dashboard estimates `max(0, words / 80 * 60 - elapsed seconds)` for each result. Totals cover retained history, not lifetime use.
 
 </details>
 <details>

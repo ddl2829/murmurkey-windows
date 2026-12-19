@@ -56,27 +56,15 @@ public sealed class DashboardForm : Form
         var layout = new TableLayoutPanel
         {
             Dock = DockStyle.Fill,
-            Padding = new Padding(Gutter, 20, Gutter, Gutter),
+            Padding = new Padding(Gutter),
             ColumnCount = 1,
             BackColor = Theme.Canvas
         };
         layout.ColumnStyles.Add(new ColumnStyle(SizeType.Percent, 100));
-        AddRows(layout, 60, Gap, 48, Gap, 92, Gap + 8, -1);
+        AddRows(layout, 48, Gap, 92, Gap + 8, -1);
         Controls.Add(layout);
 
-        // Header: name and tagline on the left, Settings on the right, centered on the pair.
-        var header = new TableLayoutPanel { Dock = DockStyle.Fill, ColumnCount = 2, RowCount = 2, Margin = Padding.Empty };
-        header.ColumnStyles.Add(new ColumnStyle(SizeType.Percent, 100));
-        header.ColumnStyles.Add(new ColumnStyle(SizeType.AutoSize));
-        AddRows(header, 36, -1);
-        header.Controls.Add(new FlushLabel("MurmurKey", Theme.Semibold(20), Theme.Ink) { TextAlign = ContentAlignment.BottomLeft }, 0, 0);
-        header.Controls.Add(new FlushLabel("Your voice, in flow.", Theme.Regular(10.5f), Theme.Muted) { TextAlign = ContentAlignment.TopLeft }, 0, 1);
-        var settingsButton = Theme.Button("&Settings");
-        settingsButton.Anchor = AnchorStyles.Right;
-        settingsButton.Click += (_, _) => settings();
-        header.Controls.Add(settingsButton, 1, 0);
-        header.SetRowSpan(settingsButton, 2);
-        layout.Controls.Add(header, 0, 0);
+
 
         _statusBand = new Panel { Dock = DockStyle.Fill, BackColor = Theme.AccentSoft, Margin = Padding.Empty };
         _status = new FlushLabel("Ready", Theme.Semibold(10), Color.FromArgb(11, 85, 104))
@@ -91,7 +79,18 @@ public sealed class DashboardForm : Form
         _statusIndicator.Paint += PaintStatusIndicator;
         _statusBand.Controls.Add(_status);
         _statusBand.Controls.Add(_statusIndicator);
-        layout.Controls.Add(_statusBand, 0, 2);
+        // Top row: the status band with Settings beside it, both the full row height.
+        var settingsButton = Theme.Button("&Settings");
+        settingsButton.Dock = DockStyle.Fill;
+        settingsButton.Click += (_, _) => settings();
+        var top = new TableLayoutPanel { Dock = DockStyle.Fill, ColumnCount = 3, RowCount = 1, Margin = Padding.Empty };
+        top.RowStyles.Add(new RowStyle(SizeType.Percent, 100));
+        top.ColumnStyles.Add(new ColumnStyle(SizeType.Percent, 100));
+        AddColumn(top, 12);
+        top.ColumnStyles.Add(new ColumnStyle(SizeType.AutoSize));
+        top.Controls.Add(_statusBand, 0, 0);
+        top.Controls.Add(settingsButton, 2, 0);
+        layout.Controls.Add(top, 0, 0);
         _pulseTimer.Tick += (_, _) =>
         {
             _pulsePhase = (_pulsePhase + 0.08f) % 1f;
@@ -115,7 +114,7 @@ public sealed class DashboardForm : Form
         stats.Controls.Add(wordsCard.Panel, 0, 0);
         stats.Controls.Add(savedCard.Panel, 2, 0);
         stats.Controls.Add(dictationsCard.Panel, 4, 0);
-        layout.Controls.Add(stats, 0, 4);
+        layout.Controls.Add(stats, 0, 2);
 
         // Workspace: history on the left, the selected transcript on the right. Both columns share
         // one grid, so headings, toolbars, panes, and footers line up across them.
@@ -124,7 +123,7 @@ public sealed class DashboardForm : Form
         AddColumn(workspace, Gutter);
         workspace.ColumnStyles.Add(new ColumnStyle(SizeType.Percent, 56));
         AddRows(workspace, 24, 10, 34, 12, -1, 12, 34);
-        layout.Controls.Add(workspace, 0, 6);
+        layout.Controls.Add(workspace, 0, 4);
 
         var historyHeading = new TableLayoutPanel { Dock = DockStyle.Fill, ColumnCount = 2, RowCount = 1, Margin = Padding.Empty };
         historyHeading.RowStyles.Add(new RowStyle(SizeType.Percent, 100));
@@ -189,9 +188,9 @@ public sealed class DashboardForm : Form
         historySurface.Controls.Add(_historyEmpty);
         workspace.Controls.Add(historySurface, 0, 4);
 
-        var footnote = new FlushLabel("Time saved assumes 40 wpm typing, minus recording and processing time.", Theme.Regular(8.5f), Theme.Muted)
+        var footnote = new FlushLabel($"Time saved assumes {DictationResult.TypingWordsPerMinute:0} wpm typing, minus recording and processing time.", Theme.Regular(8.5f), Theme.Muted)
         {
-            AccessibleDescription = "Time saved is an estimate based on typing at 40 words per minute minus dictation time."
+            AccessibleDescription = $"Time saved is an estimate based on typing at {DictationResult.TypingWordsPerMinute:0} words per minute minus dictation time."
         };
         workspace.Controls.Add(footnote, 0, 6);
 
