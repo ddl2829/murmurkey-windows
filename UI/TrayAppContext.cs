@@ -10,6 +10,11 @@ namespace WindowsPtt.UI;
 public sealed class TrayAppContext : ApplicationContext
 {
     private const int RecordingStartDelayMs = 100;
+    // A press shorter than this is a tap: it is never transcribed, and two in a row start hands-free mode.
+    private const int TapMaxMs = 300;
+    private const int DoubleTapWindowMs = 400;
+    private const string ExitSignalName = @"Local\MurmurKey.Exit";
+    private static readonly TimeSpan MaxRecordingDuration = TimeSpan.FromMinutes(30);
 
     private readonly SettingsStore _settingsStore = new();
     private readonly AppLogger _logger = new();
@@ -30,11 +35,20 @@ public sealed class TrayAppContext : ApplicationContext
     private AppSettings _settings;
     private readonly DictationHistory _history;
     private DashboardForm? _dashboard;
-    private long _recordingStarted;
     private string _dashboardStatus = "Starting speech engine...";
-    private RecordingSession? _recording;
+    private readonly WindowScreenshotService _screenshots;
+    private readonly System.Windows.Forms.Timer _maxRecordingTimer = new() { Interval = (int)MaxRecordingDuration.TotalMilliseconds };
+    private readonly EventWaitHandle _exitSignal;
+    private readonly RegisteredWaitHandle _exitSignalRegistration;
+    private TranscriptionOverlay? _overlay;
+    private TranscriptDictionary _dictionary;
+    private DictationSession? _dictation;
     private bool _hotkeyActive;
     private bool _ignoreHotkeyUntilRelease;
+    private long _hotkeyPressedAt;
+    private long _lastTapReleasedAt;
+    private bool _startHandsFreeWhenStopped;
+    private bool _screenshotKeyDown;
     private string? _runtimePreparationPath;
     private string? _modelPreparationPath;
     private CancellationTokenSource? _pendingRecordingStart;
@@ -52,7 +66,18 @@ public sealed class TrayAppContext : ApplicationContext
         _pasteService = new ClipboardPasteService(_logger);
         _settings = _settingsStore.Load();
         _settings = ValidateSettings(_settings);
+        _dictionary = new TranscriptDictionary(_settings.Dictionary);
         _uiContext = SynchronizationContext.Current ?? new WindowsFormsSynchronizationContext();
+        _screenshots = new WindowScreenshotService(Path.Combine(_settingsStore.DirectoryPath, "Screenshots"));
+        _maxRecordingTimer.Tick += (_, _) =>
+        {
+            _maxRecordingTimer.Stop();
+            if (_dictation is not null && !_dictation.Discard)
+            {
+                _logger.Info($"Recording reached the {MaxRecordingDuration.TotalMinutes:N0}-minute limit. Stopping.");
+                StopRecording();
+            }
+        };
         _history = new DictationHistory(Path.Combine(_settingsStore.DirectoryPath, "history.json"));
         if (_history.LoadError is not null)
             _logger.Error("Could not load dictation history; original file preserved.", _history.LoadError);
@@ -68,6 +93,13 @@ public sealed class TrayAppContext : ApplicationContext
             ContextMenuStrip = BuildMenu()
         };
         _notifyIcon.DoubleClick += (_, _) => OpenDashboard();
+        // Lets the installer close a running copy gracefully before starting the new build.
+        _exitSignal = new EventWaitHandle(false, EventResetMode.AutoReset, ExitSignalName);
+        _exitSignalRegistration = ThreadPool.RegisterWaitForSingleObject(_exitSignal, (_, _) => _uiContext.Post(_ =>
+        {
+            _logger.Info("Exit requested by another process (install or restart).");
+            ExitThread();
+        }, null), null, Timeout.Infinite, executeOnlyOnce: true);
 
         _logger.Info($"Application started. settings='{_settingsStore.FilePath}', logs='{_logger.DirectoryPath}', hotkey='{GetCurrentHotkey()}', model='{_settings.SelectedModel}'");
         if (_settingsStore.LoadError is not null)
@@ -101,7 +133,11 @@ public sealed class TrayAppContext : ApplicationContext
         {
             _disposed = true;
             _applicationLifetime.Dispose();
+            _exitSignalRegistration.Unregister(null);
+            _exitSignal.Dispose();
             _keyboardHook.Dispose();
+            _maxRecordingTimer.Dispose();
+            _overlay?.Dispose();
             CancelPendingRecordingStart();
             _notifyIcon.Visible = false;
             _notifyIcon.Dispose();
@@ -191,8 +227,9 @@ public sealed class TrayAppContext : ApplicationContext
         if (form.ShowDialog() == DialogResult.OK)
         {
             _settings = ValidateSettings(form.UpdatedSettings);
+            _dictionary = new TranscriptDictionary(_settings.Dictionary);
             _settingsStore.Save(_settings);
-            _logger.Info($"Settings saved. hotkey='{_settings.Hotkey}', selected_model='{_settings.SelectedModel}', model_path='{_settings.WhisperModelPath}', auto_download={_settings.AutoDownloadModel}");
+            _logger.Info($"Settings saved. hotkey='{_settings.Hotkey}', selected_model='{_settings.SelectedModel}', model_path='{_settings.WhisperModelPath}', auto_download={_settings.AutoDownloadModel}, live_preview={_settings.LivePreview}, dictionary_rules={_settings.Dictionary.Count}");
             if (_dashboard is { IsDisposed: false }) _dashboard.SetHotkey(GetCurrentHotkey().ToDisplayString());
             ShowStatus($"Settings saved. Hold {GetCurrentHotkey().ToDisplayString()} to dictate.", balloon: true);
             _applicationLifetime.Track(EnsureModelReadyAsync(announceReady: false));
@@ -227,55 +264,149 @@ public sealed class TrayAppContext : ApplicationContext
 
     private void OnGlobalKeyDown(object? sender, GlobalKeyEventArgs e)
     {
-        if (_shutdownStarted || _recording is not null || _hotkeyActive || _pendingRecordingStart is not null || _ignoreHotkeyUntilRelease)
+        if (_shutdownStarted || e.Injected)
         {
             return;
         }
 
         var hotkey = GetCurrentHotkey();
-        if ((Keys)e.VirtualKeyCode == hotkey.Key && hotkey.MatchesCurrentState())
+        if (_dictation is { HandsFree: true, Discard: false } && !_hotkeyActive)
         {
-            if (IsAssetPreparationInProgress())
+            HandleHandsFreeKeyDown(e, hotkey);
+            return;
+        }
+
+        if (_ignoreHotkeyUntilRelease || (Keys)e.VirtualKeyCode != hotkey.Key || !hotkey.MatchesCurrentState())
+        {
+            return;
+        }
+
+        if (_lastTapReleasedAt != 0 && Stopwatch.GetElapsedTime(_lastTapReleasedAt).TotalMilliseconds <= DoubleTapWindowMs)
+        {
+            _lastTapReleasedAt = 0;
+            _ignoreHotkeyUntilRelease = true;
+            CancelPendingRecordingStart();
+            if (_dictation is not null)
             {
-                _logger.Info("Hotkey ignored because application assets are still downloading.");
-                ShowStatus("Speech engine is still downloading. Please wait.", balloon: true);
-                _ignoreHotkeyUntilRelease = true;
+                // The first tap's recording is still shutting down; start once it has.
+                _startHandsFreeWhenStopped = true;
                 return;
             }
 
-            _logger.Info($"Hotkey pressed. Waiting {RecordingStartDelayMs}ms before recording.");
-            _pendingRecordingStart = CancellationTokenSource.CreateLinkedTokenSource(_applicationLifetime.Token);
-            _applicationLifetime.Track(StartRecordingAfterDelayAsync(_pendingRecordingStart.Token));
+            StartHandsFree();
+            return;
+        }
+
+        if (_dictation is not null || _hotkeyActive || _pendingRecordingStart is not null)
+        {
+            return;
+        }
+
+        if (IsAssetPreparationInProgress())
+        {
+            _logger.Info("Hotkey ignored because application assets are still downloading.");
+            ShowStatus("Speech engine is still downloading. Please wait.", balloon: true);
+            _ignoreHotkeyUntilRelease = true;
+            return;
+        }
+
+        _hotkeyPressedAt = Stopwatch.GetTimestamp();
+        _logger.Info($"Hotkey pressed. Waiting {RecordingStartDelayMs}ms before recording.");
+        _pendingRecordingStart = CancellationTokenSource.CreateLinkedTokenSource(_applicationLifetime.Token);
+        _applicationLifetime.Track(StartRecordingAfterDelayAsync(_pendingRecordingStart.Token));
+    }
+
+    private void HandleHandsFreeKeyDown(GlobalKeyEventArgs e, HotkeyGesture hotkey)
+    {
+        if (e.VirtualKeyCode == NativeMethods.VK_RMENU && hotkey.Key != Keys.RMenu)
+        {
+            // Swallowed so the focused app does not open its menu bar.
+            e.Handled = true;
+            if (!_screenshotKeyDown)
+            {
+                _screenshotKeyDown = true;
+                TakeScreenshot();
+            }
+
+            return;
+        }
+
+        if (!_ignoreHotkeyUntilRelease && (Keys)e.VirtualKeyCode == hotkey.Key && hotkey.MatchesCurrentState())
+        {
+            _ignoreHotkeyUntilRelease = true;
+            _logger.Info("Hotkey pressed in hands-free mode. Stopping recording.");
+            StopRecording();
         }
     }
 
     private void OnGlobalKeyUp(object? sender, GlobalKeyEventArgs e)
     {
-        if (_ignoreHotkeyUntilRelease && GetCurrentHotkey().ContainsVirtualKey(e.VirtualKeyCode))
+        if (e.Injected)
         {
-            _ignoreHotkeyUntilRelease = false;
+            return;
         }
 
-        if (_pendingRecordingStart is not null && GetCurrentHotkey().ContainsVirtualKey(e.VirtualKeyCode))
+        if (_screenshotKeyDown && e.VirtualKeyCode == NativeMethods.VK_RMENU)
         {
-            _logger.Info("Hotkey released before recording delay elapsed. Ignoring accidental keypress.");
+            _screenshotKeyDown = false;
+            e.Handled = true;
+            return;
+        }
+
+        var hotkey = GetCurrentHotkey();
+        if (!hotkey.ContainsVirtualKey(e.VirtualKeyCode))
+        {
+            return;
+        }
+
+        _ignoreHotkeyUntilRelease = false;
+        var isTap = false;
+        if (_hotkeyPressedAt != 0)
+        {
+            isTap = Stopwatch.GetElapsedTime(_hotkeyPressedAt).TotalMilliseconds < TapMaxMs;
+            _hotkeyPressedAt = 0;
+            _lastTapReleasedAt = isTap ? Stopwatch.GetTimestamp() : 0;
+        }
+
+        if (_pendingRecordingStart is not null)
+        {
+            _logger.Info("Hotkey released before recording delay elapsed. Treating it as a tap.");
             CancelPendingRecordingStart();
             return;
         }
 
-        if (!_hotkeyActive || _recording is null)
+        if (!_hotkeyActive || _dictation is null)
         {
             return;
         }
 
-        if (GetCurrentHotkey().ContainsVirtualKey(e.VirtualKeyCode))
+        if (isTap)
+        {
+            _logger.Info("Hotkey tapped. Discarding the short recording.");
+            _dictation.Discard = true;
+        }
+        else
         {
             _logger.Info("Hotkey released. Stopping recording.");
-            StopRecording();
         }
+
+        StopRecording();
     }
 
-    private void StartRecording()
+    private void StartHandsFree()
+    {
+        if (IsAssetPreparationInProgress())
+        {
+            _logger.Info("Hands-free mode ignored because application assets are still downloading.");
+            ShowStatus("Speech engine is still downloading. Please wait.", balloon: true);
+            return;
+        }
+
+        _logger.Info("Hotkey double-pressed. Starting hands-free recording.");
+        StartRecording(handsFree: true);
+    }
+
+    private void StartRecording(bool handsFree)
     {
         DisposePendingRecordingStart();
 
@@ -291,79 +422,184 @@ public sealed class TrayAppContext : ApplicationContext
             return;
         }
 
-        var filePath = Path.Combine(Path.GetTempPath(), $"windows-ptt-{DateTime.Now:yyyyMMdd-HHmmssfff}.wav");
-        RecordingSession? session = null;
+        RecordingSession? recording = null;
         try
         {
-            session = new RecordingSession(filePath, _settings.SampleRate, _settings.Channels);
-            session.Stopped += OnRecordingStopped;
-            session.Start();
+            recording = new RecordingSession(_settings.SampleRate, _settings.Channels);
+            recording.Stopped += OnRecordingStopped;
+            recording.Start();
         }
         catch (Exception ex)
         {
-            if (session is not null)
+            if (recording is not null)
             {
-                session.Stopped -= OnRecordingStopped;
-                session.Dispose();
+                recording.Stopped -= OnRecordingStopped;
+                recording.Dispose();
             }
 
-            CleanupTemporaryFile(filePath);
             _ignoreHotkeyUntilRelease = true;
             _logger.Error("Could not start recording.", ex);
             ShowError($"Could not start the microphone. Check that one is connected and that microphone access is allowed in Windows privacy settings. ({ex.Message})");
             return;
         }
 
-        _recordingStarted = Stopwatch.GetTimestamp();
-        DashboardStatus("Listening... Release your shortcut to transcribe.", AppActivity.Listening);
-        _recording = session;
-        _hotkeyActive = true;
-        _logger.Info($"Recording started. path='{filePath}', sample_rate={_settings.SampleRate}, channels={_settings.Channels}");
+        var dictation = new DictationSession(recording, handsFree, _settings.Clone(), _transcriber, _dictionary, _logger, _applicationLifetime.Token);
+        dictation.PreviewChanged += text => UpdateTray(() =>
+        {
+            if (ReferenceEquals(_dictation, dictation)) Overlay.SetPreview(text);
+        });
+        _dictation = dictation;
+        _hotkeyActive = !handsFree;
+        var hotkeyName = GetCurrentHotkey().ToDisplayString();
+        if (handsFree)
+        {
+            var screenshotHint = GetCurrentHotkey().Key == Keys.RMenu ? string.Empty : " · Right Alt: screenshot";
+            DashboardStatus($"Hands-free listening... Press {hotkeyName} to finish.", AppActivity.Listening);
+            Overlay.ShowState(AppActivity.Listening, "Hands-free listening", $"Press {hotkeyName} to finish{screenshotHint}");
+        }
+        else
+        {
+            DashboardStatus("Listening... Release your shortcut to transcribe.", AppActivity.Listening);
+            Overlay.ShowState(AppActivity.Listening, "Listening", $"Release {hotkeyName} to transcribe · double-press for hands-free");
+        }
+
+        dictation.StartPreview();
+        _maxRecordingTimer.Start();
+        _logger.Info($"Recording started. hands_free={handsFree}, sample_rate={_settings.SampleRate}, channels={_settings.Channels}, live_preview={_settings.LivePreview}");
         UpdateTray(() => _notifyIcon.Text = "MurmurKey - Recording");
         _soundPlayer.PlayListeningCue();
     }
 
+    private TranscriptionOverlay Overlay => _overlay is { IsDisposed: false } ? _overlay : _overlay = new TranscriptionOverlay();
+
     private void StopRecording()
     {
+        if (_dictation is null)
+        {
+            return;
+        }
+
         _hotkeyActive = false;
+        _maxRecordingTimer.Stop();
         _logger.Info("Recording stop requested.");
-        DashboardStatus("Transcribing... Your result will appear shortly.", AppActivity.Transcribing);
-        _recording?.Stop();
-        UpdateTray(() => _notifyIcon.Text = "MurmurKey - Processing");
+        if (_dictation.Discard)
+        {
+            Overlay.HideOverlay();
+        }
+        else
+        {
+            DashboardStatus("Transcribing... Your result will appear shortly.", AppActivity.Transcribing);
+            Overlay.ShowState(AppActivity.Transcribing, "Transcribing", "Your text will be pasted where you were typing");
+            UpdateTray(() => _notifyIcon.Text = "MurmurKey - Processing");
+        }
+
+        _dictation.Recording.Stop();
+    }
+
+    private void TakeScreenshot()
+    {
+        if (_dictation is not { } dictation)
+        {
+            return;
+        }
+
+        var path = _screenshots.CreatePath();
+        // Mark the split point now; capture after the hook callback returns, which must stay fast.
+        dictation.AddScreenshot(path);
+        _uiContext.Post(_ =>
+        {
+            System.Drawing.Bitmap bitmap;
+            try
+            {
+                bitmap = WindowScreenshotService.CaptureForegroundWindow();
+            }
+            catch (Exception ex)
+            {
+                ScreenshotFailed(dictation, path, ex);
+                return;
+            }
+
+            Overlay.Flash($"Screenshot {dictation.ScreenshotCount} saved");
+            _logger.Info($"Screenshot captured. path='{path}', size={bitmap.Width}x{bitmap.Height}");
+            _applicationLifetime.Track(Task.Run(() =>
+            {
+                using (bitmap)
+                {
+                    try
+                    {
+                        WindowScreenshotService.Save(bitmap, path);
+                    }
+                    catch (Exception ex)
+                    {
+                        UpdateTray(() => ScreenshotFailed(dictation, path, ex));
+                    }
+                }
+            }));
+        }, null);
+    }
+
+    private void ScreenshotFailed(DictationSession dictation, string path, Exception ex)
+    {
+        dictation.RemoveScreenshot(path);
+        _logger.Error($"Screenshot failed. path='{path}'", ex);
+        if (_overlay?.Visible == true) _overlay.Flash("Screenshot failed: " + ex.Message);
     }
 
     private void OnRecordingStopped(object? sender, NAudio.Wave.StoppedEventArgs e)
     {
-        if (sender is not RecordingSession session)
+        if (sender is not RecordingSession recording)
         {
             return;
         }
 
-        session.Stopped -= OnRecordingStopped;
-        _recording = null;
+        recording.Stopped -= OnRecordingStopped;
+        var dictation = _dictation;
+        if (dictation is null || !ReferenceEquals(dictation.Recording, recording))
+        {
+            recording.Dispose();
+            return;
+        }
+
+        _dictation = null;
         // The device can stop on its own (unplugged, driver error) while the key is still held;
         // clear the active flag so the next press is not ignored forever.
         _hotkeyActive = false;
-        _logger.Info($"Recording stopped. path='{session.OutputPath}', exception_present={e.Exception is not null}");
+        _maxRecordingTimer.Stop();
+        _logger.Info($"Recording stopped. duration={recording.ToDuration(recording.Length).TotalSeconds:N1}s, screenshots={dictation.ScreenshotCount}, discard={dictation.Discard}, exception_present={e.Exception is not null}");
 
         if (e.Exception is not null)
         {
             _logger.Error("Recording stopped with an error.", e.Exception);
-            CleanupTemporaryFile(session.OutputPath);
+            dictation.Dispose();
+            Overlay.HideOverlay();
             if (!_shutdownStarted)
             {
                 ShowError(e.Exception.Message);
             }
-            return;
+        }
+        else if (dictation.Discard || _shutdownStarted)
+        {
+            dictation.Dispose();
+            if (!_shutdownStarted) DashboardStatus($"Ready. Hold {GetCurrentHotkey().ToDisplayString()} to dictate.", AppActivity.Ready);
+        }
+        else
+        {
+            _applicationLifetime.Track(ProcessRecordingAsync(dictation));
         }
 
-        _applicationLifetime.Track(ProcessRecordingAsync(session.OutputPath, _recordingStarted));
+        if (_startHandsFreeWhenStopped)
+        {
+            _startHandsFreeWhenStopped = false;
+            StartHandsFree();
+        }
     }
 
-    private async Task ProcessRecordingAsync(string audioPath, long started)
+    private async Task ProcessRecordingAsync(DictationSession dictation)
     {
+        using var ownedDictation = dictation;
         try
         {
+            await dictation.StopPreviewAsync();
             using var gateLease = await _transcriptionGate.EnterAsync(_applicationLifetime.Token);
 
             if (IsAssetPreparationInProgress())
@@ -379,22 +615,22 @@ public sealed class TrayAppContext : ApplicationContext
             }
 
             UpdateTray(() => _notifyIcon.Text = "MurmurKey - Transcribing");
-            var transcript = await _transcriber.TranscribeAsync(_settings, audioPath, _applicationLifetime.Token);
-            if (!TranscriptFilter.TryGetPasteableText(transcript, out var filteredTranscript))
+            var text = await dictation.TranscribeAsync(_applicationLifetime.Token);
+            if (text.Length == 0)
             {
                 DashboardStatus($"No speech detected. Hold {GetCurrentHotkey().ToDisplayString()} and speak to try again.", AppActivity.Ready);
-                _logger.Info($"Transcript suppressed as silence or marker-only output. raw='{transcript.Replace(Environment.NewLine, "\\n", StringComparison.Ordinal)}'");
+                _logger.Info("Transcript suppressed as silence or marker-only output.");
                 UpdateTray(() => _notifyIcon.Text = "MurmurKey");
                 return;
             }
 
-            _logger.Info($"Transcript accepted for paste. raw_length={transcript.Length}, filtered_length={filteredTranscript.Length}");
-            _logger.Info($"Transcript filtered_for_paste='{EscapeForLog(filteredTranscript)}'");
+            _logger.Info($"Transcript accepted for paste. length={text.Length}, screenshots={dictation.ScreenshotCount}");
+            _logger.Info($"Transcript filtered_for_paste='{EscapeForLog(text)}'");
             UpdateTray(() => _notifyIcon.Text = "MurmurKey - Pasting");
             var pasted = false;
             try
             {
-                await _pasteService.PasteTextAsync(filteredTranscript, _applicationLifetime.Token);
+                await _pasteService.PasteTextAsync(text, _applicationLifetime.Token);
                 pasted = true;
             }
             catch (Exception ex) when (ex is not OperationCanceledException)
@@ -404,7 +640,7 @@ public sealed class TrayAppContext : ApplicationContext
             }
             finally
             {
-                var result = new DictationResult(DateTimeOffset.Now, filteredTranscript, Stopwatch.GetElapsedTime(started).TotalSeconds, pasted);
+                var result = new DictationResult(DateTimeOffset.Now, text, Stopwatch.GetElapsedTime(dictation.StartedTimestamp).TotalSeconds, pasted);
                 UpdateTray(() =>
                 {
                     try
@@ -430,7 +666,7 @@ public sealed class TrayAppContext : ApplicationContext
         }
         catch (OperationCanceledException) when (_applicationLifetime.Token.IsCancellationRequested)
         {
-            _logger.Info($"Recording processing cancelled. path='{audioPath}'");
+            _logger.Info("Recording processing cancelled.");
         }
         catch (Exception ex)
         {
@@ -442,7 +678,11 @@ public sealed class TrayAppContext : ApplicationContext
         }
         finally
         {
-            CleanupTemporaryFile(audioPath);
+            UpdateTray(() =>
+            {
+                // A new recording may already own the overlay.
+                if (_dictation is null) _overlay?.HideOverlay();
+            });
         }
     }
 
@@ -516,6 +756,12 @@ public sealed class TrayAppContext : ApplicationContext
             settings.Hotkey = new AppSettings().Hotkey;
         }
 
+        settings.Dictionary = (settings.Dictionary ?? new()).Where(entry => entry is not null && !string.IsNullOrWhiteSpace(entry.Heard)).ToList();
+        foreach (var entry in settings.Dictionary)
+        {
+            entry.Replacement ??= string.Empty;
+        }
+
         settings.SampleRate = Math.Clamp(settings.SampleRate, 8000, 48000);
         settings.Channels = Math.Clamp(settings.Channels, 1, 2);
         settings.ThreadCount = Math.Clamp(settings.ThreadCount, 1, 64);
@@ -558,7 +804,7 @@ public sealed class TrayAppContext : ApplicationContext
                 return;
             }
 
-            StartRecording();
+            StartRecording(handsFree: false);
         }
         catch (OperationCanceledException)
         {
@@ -783,9 +1029,9 @@ public sealed class TrayAppContext : ApplicationContext
 
         try
         {
-            if (_recording is not null)
+            if (_dictation is not null)
             {
-                var recording = _recording;
+                var recording = _dictation.Recording;
                 _hotkeyActive = false;
                 _logger.Info("Shutdown requested while recording. Stopping recording.");
                 recording.Stop();
@@ -807,31 +1053,13 @@ public sealed class TrayAppContext : ApplicationContext
 
     private void DisposeRecording()
     {
-        if (_recording is null)
+        if (_dictation is null)
         {
             return;
         }
 
-        var outputPath = _recording.OutputPath;
-        _recording.Stopped -= OnRecordingStopped;
-        _recording.Dispose();
-        _recording = null;
-        CleanupTemporaryFile(outputPath);
-    }
-
-    private void CleanupTemporaryFile(string path)
-    {
-        try
-        {
-            if (File.Exists(path))
-            {
-                File.Delete(path);
-                _logger.Info($"Temporary file deleted. path='{path}'");
-            }
-        }
-        catch (Exception ex)
-        {
-            _logger.Error($"Failed to delete temporary file '{path}'.", ex);
-        }
+        _dictation.Recording.Stopped -= OnRecordingStopped;
+        _dictation.Dispose();
+        _dictation = null;
     }
 }

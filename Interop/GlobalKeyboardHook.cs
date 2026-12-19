@@ -31,7 +31,7 @@ public sealed class GlobalKeyboardHook : IDisposable
         if (nCode == NativeMethods.HC_ACTION)
         {
             var keyboardData = Marshal.PtrToStructure<NativeMethods.KbdLlHookStruct>(lParam);
-            var args = new GlobalKeyEventArgs((int)keyboardData.vkCode);
+            var args = new GlobalKeyEventArgs((int)keyboardData.vkCode, (keyboardData.flags & NativeMethods.LLKHF_INJECTED) != 0);
 
             try
             {
@@ -52,6 +52,12 @@ public sealed class GlobalKeyboardHook : IDisposable
                 // An exception escaping a low-level hook callback terminates the process.
                 Debug.WriteLine($"Keyboard hook handler failed: {ex}");
             }
+
+            if (args.Handled)
+            {
+                // Swallow the key so the focused application never sees it.
+                return 1;
+            }
         }
 
         return NativeMethods.CallNextHookEx(_hookHandle, nCode, wParam, lParam);
@@ -70,10 +76,17 @@ public sealed class GlobalKeyboardHook : IDisposable
 
 public sealed class GlobalKeyEventArgs : EventArgs
 {
-    public GlobalKeyEventArgs(int virtualKeyCode)
+    public GlobalKeyEventArgs(int virtualKeyCode, bool injected = false)
     {
         VirtualKeyCode = virtualKeyCode;
+        Injected = injected;
     }
 
     public int VirtualKeyCode { get; }
+
+    /// <summary>True for synthesized input, such as MurmurKey's own paste keystrokes.</summary>
+    public bool Injected { get; }
+
+    /// <summary>Set by a handler to keep the key from reaching other applications.</summary>
+    public bool Handled { get; set; }
 }

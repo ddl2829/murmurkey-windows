@@ -2,40 +2,53 @@ using NAudio.Wave;
 
 namespace WindowsPtt.Services;
 
+/// <summary>
+/// Captures microphone audio into memory. Ranges of it can be written out as WAV files, so a
+/// recording can be previewed while it runs and split at screenshot points when it ends.
+/// </summary>
 public sealed class RecordingSession : IDisposable
 {
     private readonly WaveInEvent _waveIn;
-    private readonly WaveFileWriter _writer;
+    private readonly MemoryStream _audio = new();
     private readonly TaskCompletionSource _completion = new(TaskCreationOptions.RunContinuationsAsynchronously);
-    private readonly object _writerSync = new();
+    private readonly object _audioSync = new();
     private bool _disposed;
 
-    public RecordingSession(string outputPath, int sampleRate, int channels)
+    public RecordingSession(int sampleRate, int channels)
     {
-        OutputPath = outputPath;
         _waveIn = new WaveInEvent
         {
             WaveFormat = new WaveFormat(sampleRate, channels)
         };
-        try
-        {
-            _writer = new WaveFileWriter(outputPath, _waveIn.WaveFormat);
-        }
-        catch
-        {
-            _waveIn.Dispose();
-            throw;
-        }
-
         _waveIn.DataAvailable += OnDataAvailable;
         _waveIn.RecordingStopped += OnRecordingStopped;
     }
 
-    public string OutputPath { get; }
+    public WaveFormat Format => _waveIn.WaveFormat;
+
+    /// <summary>Bytes of audio captured so far; always a whole number of sample frames.</summary>
+    public long Length
+    {
+        get
+        {
+            lock (_audioSync)
+            {
+                return _audio.Length;
+            }
+        }
+    }
 
     public Task Completion => _completion.Task;
 
     public event EventHandler<StoppedEventArgs>? Stopped;
+
+    public TimeSpan ToDuration(long bytes) => TimeSpan.FromSeconds((double)bytes / Format.AverageBytesPerSecond);
+
+    public long ToBytes(TimeSpan duration)
+    {
+        var bytes = (long)(duration.TotalSeconds * Format.AverageBytesPerSecond);
+        return bytes - bytes % Format.BlockAlign;
+    }
 
     public void Start()
     {
@@ -47,17 +60,30 @@ public sealed class RecordingSession : IDisposable
         _waveIn.StopRecording();
     }
 
+    /// <summary>Writes captured audio in [start, end) to a WAV file.</summary>
+    public void WriteWav(string path, long start, long end)
+    {
+        byte[] buffer;
+        lock (_audioSync)
+        {
+            end = Math.Min(end, _audio.Length);
+            start = Math.Clamp(start, 0, end);
+            buffer = new byte[end - start];
+            Array.Copy(_audio.GetBuffer(), start, buffer, 0, buffer.Length);
+        }
+
+        using var writer = new WaveFileWriter(path, Format);
+        writer.Write(buffer, 0, buffer.Length);
+    }
+
     private void OnDataAvailable(object? sender, WaveInEventArgs e)
     {
-        lock (_writerSync)
+        lock (_audioSync)
         {
-            if (_disposed)
+            if (!_disposed)
             {
-                return;
+                _audio.Write(e.Buffer, 0, e.BytesRecorded);
             }
-
-            _writer.Write(e.Buffer, 0, e.BytesRecorded);
-            _writer.Flush();
         }
     }
 
@@ -65,7 +91,8 @@ public sealed class RecordingSession : IDisposable
     {
         try
         {
-            DisposeCore(complete: false);
+            _waveIn.DataAvailable -= OnDataAvailable;
+            _waveIn.RecordingStopped -= OnRecordingStopped;
             Stopped?.Invoke(this, e);
         }
         finally
@@ -76,33 +103,24 @@ public sealed class RecordingSession : IDisposable
 
     public void Dispose()
     {
-        DisposeCore(complete: true);
-    }
-
-    private void DisposeCore(bool complete)
-    {
-        if (_disposed)
+        lock (_audioSync)
         {
-            if (complete)
+            if (_disposed)
             {
-                _completion.TrySetResult();
+                return;
             }
 
-            return;
+            _disposed = true;
         }
 
         _waveIn.DataAvailable -= OnDataAvailable;
         _waveIn.RecordingStopped -= OnRecordingStopped;
-        lock (_writerSync)
+        _waveIn.Dispose();
+        lock (_audioSync)
         {
-            _disposed = true;
-            _writer.Dispose();
+            _audio.Dispose();
         }
 
-        _waveIn.Dispose();
-        if (complete)
-        {
-            _completion.TrySetResult();
-        }
+        _completion.TrySetResult();
     }
 }

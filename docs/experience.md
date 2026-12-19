@@ -44,7 +44,7 @@
 
 ## Current behavior that needs a product decision
 
-- A quick press under 100 ms is ignored silently except for logs.
+- A tap under 0.3 s is discarded silently except for logs (two taps start hands-free mode).
 - New dictations are ignored while asset download or transcription is active.
 - The clipboard is replaced and not restored.
 - A simulated paste and trailing space are sent to whichever app is focused at

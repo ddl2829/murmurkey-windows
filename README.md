@@ -20,7 +20,9 @@ For the reply you'd rather say aloud, the note you want to capture before it sli
 
 | Your next step | How MurmurKey helps |
 | --- | --- |
-| Speak into a text field | A configurable global shortcut records while held, then starts transcription on release. |
+| Speak into a text field | A configurable global shortcut records while held, then starts transcription on release. A small overlay near the bottom of the screen shows what MurmurKey hears as you speak. |
+| Talk without holding a key | Double-press the shortcut for hands-free mode, then press it once more to finish. While hands-free, **Right Alt** screenshots the focused window and puts the image's file path into your text at that point. |
+| Fix words it keeps getting wrong | Add dictionary rules such as `cloud code -> Claude Code` in Settings. They apply to every transcript before it is pasted. |
 | Find something you already said | Search and copy locally saved dictations, up to 500. Wide windows show history beside the full transcript. |
 | Get back to your work | Close the dashboard and keep dictating from the tray. A small badge on the tray icon shows what MurmurKey is doing: red while listening, blue while transcribing or preparing, orange when something needs attention, and no badge when ready. Double-click the tray icon to return. |
 | See what adds up | View retained word totals and estimated typing time saved, using a 40 wpm baseline minus recording and processing time. |
@@ -45,10 +47,12 @@ The dashboard opens on launch. With default settings, MurmurKey downloads the `w
 ### From thought to text
 
 1. **Focus a text field** in the app where you want to write.
-2. **Hold Right Ctrl and speak.** A short cue tells you recording has started. Quick taps under 100 ms are ignored.
+2. **Hold Right Ctrl and speak.** A short cue tells you recording has started, and the overlay shows a running preview of your words. Taps shorter than 0.3 s are never transcribed.
 3. **Release to transcribe.** MurmurKey replaces the clipboard contents and sends **Ctrl+V**, followed by a space. The target app must accept normal paste shortcuts.
 
-Use Settings to change the shortcut or speech model. MurmurKey processes one clip at a time; wait for it to finish before dictating again. If a result was saved to history, you can reopen the dashboard and copy it, including after a failed paste attempt. Paste status reports whether the operation completed; it cannot confirm what appeared in the target app.
+**Hands-free:** double-press the shortcut (two taps within 0.4 s) and speak as long as you like, then press the shortcut once to transcribe. Recordings stop automatically after 30 minutes. While hands-free, press **Right Alt** to capture the focused window. The screenshot is saved as a PNG under `%LocalAppData%\MurmurKey\Screenshots`, and its full path is inserted into the pasted text where you pressed the key, for example `Look at this error C:\Users\you\AppData\Local\MurmurKey\Screenshots\screenshot-20261218-214501-123.png and fix it`. MurmurKey swallows that Right Alt press so the focused app does not open its menu bar. The overlay is left out of screenshots. If your shortcut is Right Alt itself, hands-free screenshots are unavailable.
+
+Use Settings to change the shortcut, speech model, live preview, or dictionary. The live preview transcribes the latest 30 seconds again about once a second while you record, so it uses extra CPU; turn it off to keep only the status overlay. Dictionary rules are one per line, written as `heard -> replacement`. They match whole words in any capitalization, and an empty replacement removes the word, for example `um ->`. MurmurKey processes one clip at a time; wait for it to finish before dictating again. If a result was saved to history, you can reopen the dashboard and copy it, including after a failed paste attempt. Paste status reports whether the operation completed; it cannot confirm what appeared in the target app.
 
 ## Make it yours
 
@@ -60,13 +64,13 @@ Your shortcut and speech model are front and center. **Show advanced settings** 
 
 <p align="center"><em>Everyday controls first. Technical options when you need them.</em></p>
 
-## Build a standalone executable
+## Build, install, and restart
 
 ```powershell
 dotnet publish -c Release -o dist
 ```
 
-Run `dist\MurmurKey.exe` to use the self-contained **win-x64** build. It includes the .NET runtime; the Whisper engine and model are separate downloads on first use when missing. [Publish MurmurKey.cmd](<Publish MurmurKey.cmd>) runs the same publish command.
+Each Release publish builds the self-contained **win-x64** `dist\MurmurKey.exe`, installs it to `%LocalAppData%\MurmurKey\App\MurmurKey.exe`, and restarts MurmurKey from there ([scripts/install-and-restart.ps1](scripts/install-and-restart.ps1)). Running copies, including one started with `dotnet run`, are asked to exit cleanly first and are stopped only if they have not exited after 20 seconds. Add `-p:InstallAfterPublish=false` to build without installing. The build includes the .NET runtime; the Whisper engine and model are separate downloads on first use when missing. [Publish MurmurKey.cmd](<Publish MurmurKey.cmd>) runs the same publish command.
 
 ## Setup and maintenance
 
@@ -82,7 +86,8 @@ Settings are saved under the current Windows user's LocalAppData directory:
 | Diagnostic logs | `%LocalAppData%\MurmurKey\Logs` |
 | Whisper models | `%LocalAppData%\MurmurKey\Models` |
 | Whisper runtime | `%LocalAppData%\MurmurKey\Runtime\whisper.cpp\v1.8.4` |
-| Installed app (`make install`) | `%LocalAppData%\MurmurKey\App\MurmurKey.exe` |
+| Hands-free screenshots | `%LocalAppData%\MurmurKey\Screenshots` |
+| Installed app (each Release publish) | `%LocalAppData%\MurmurKey\App\MurmurKey.exe` |
 
 On first launch, MurmurKey creates `settings.json`. Saves are atomic. If the file cannot be read, MurmurKey starts with defaults, shows an error, and keeps a copy of the unreadable file as `settings.json.corrupt-<timestamp>`. Paths in that file are expanded absolute Windows paths. The default model is `small`; available models are `tiny.en`, `tiny`, `base.en`, `base`, `small.en`, `small`, `medium.en`, `medium`, `large-v3`, and `large-v3-turbo`.
 
@@ -114,7 +119,7 @@ make build
 make install
 ```
 
-`make build` and its `make publish` alias create `dist/MurmurKey.exe`. `make install` always restores and republishes, then copies the executable to `%LocalAppData%\MurmurKey\App\MurmurKey.exe`.
+`make build`, `make publish`, and `make install` all restore and publish `dist/MurmurKey.exe`, which installs it to `%LocalAppData%\MurmurKey\App\MurmurKey.exe` and restarts the app.
 
 Requirements:
 
@@ -145,7 +150,9 @@ The next write after midnight goes to the new date's file; the app does not need
 <summary>Privacy and data</summary>
 
 - **Local processing:** Audio is passed to a local `whisper-cli` process after the runtime and model are available. MurmurKey has no account, cloud transcription, or telemetry in the current implementation. Runtime and model downloads come from GitHub and Hugging Face.
-- **Temporary audio:** Microphone input is recorded to a temporary WAV for transcription. MurmurKey does not retain audio as dictation history.
+- **Temporary audio:** Microphone input is held in memory while you record. Short-lived WAV files are written to the temp folder for each `whisper-cli` run, including live-preview runs, and deleted afterward. MurmurKey does not retain audio as dictation history.
+- **Screenshots:** Only when you press Right Alt in hands-free mode, MurmurKey saves the focused window's visible pixels as a PNG in `%LocalAppData%\MurmurKey\Screenshots`. Screenshots are never used for recognition, are not deleted automatically, and are not removed by Clear history; delete the folder's files yourself when you no longer need them. Their paths also appear in history and logs.
+- **Dictionary:** Rules are saved in `settings.json`.
 - **Transcript history:** After a successful history file write, up to 500 accepted dictations are stored unencrypted in `history.json`, including text, timestamp, elapsed recording and processing time, and paste status. History does not recover work interrupted before saving. There is no automatic expiration. Clear history removes these records and resets dashboard totals after confirmation; it does not delete diagnostic logs.
 - **Diagnostic logs:** Plain-text daily logs are retained indefinitely unless you delete them. They may contain raw and filtered transcripts, paths, settings and model metadata, and exception details.
 - **Clipboard and paste:** MurmurKey replaces the current clipboard contents and does not restore them. The transcript is marked so Windows excludes it from clipboard history (Win+V) and cloud clipboard sync. If paste fails, the transcript is still saved in history. Paste uses simulated `Ctrl+V`; a successful paste status means the operation returned successfully, not that the focused app accepted or displayed the text.

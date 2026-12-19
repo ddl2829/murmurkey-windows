@@ -26,6 +26,12 @@ public sealed class AppSettings
 
     public int Channels { get; set; } = 1;
 
+    /// <summary>Transcribe while recording to show a running preview in the on-screen overlay.</summary>
+    public bool LivePreview { get; set; } = true;
+
+    /// <summary>Corrections applied to every transcript before it is pasted.</summary>
+    public List<DictionaryEntry> Dictionary { get; set; } = new();
+
     [JsonIgnore]
     public HotkeyGesture ParsedHotkey => HotkeyGesture.Parse(Hotkey);
 
@@ -41,7 +47,16 @@ public sealed class AppSettings
             ThreadCount = ThreadCount,
             Hotkey = Hotkey,
             SampleRate = SampleRate,
-            Channels = Channels
+            Channels = Channels,
+            LivePreview = LivePreview,
+            Dictionary = Dictionary.Select(entry => new DictionaryEntry { Heard = entry.Heard, Replacement = entry.Replacement }).ToList()
         };
     }
+}
+
+public sealed class DictionaryEntry
+{
+    public string Heard { get; set; } = string.Empty;
+
+    public string Replacement { get; set; } = string.Empty;
 }

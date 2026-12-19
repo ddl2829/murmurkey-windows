@@ -10,6 +10,7 @@
     <ImplicitUsings>enable</ImplicitUsings>
     <UseWindowsForms>true</UseWindowsForms>
     <EnableWindowsTargeting>true</EnableWindowsTargeting>
+    <ApplicationIcon>Assets/tray-icon.ico</ApplicationIcon>
   </PropertyGroup>
 
   <PropertyGroup Condition="'$(Configuration)' == 'Release'">
@@ -35,4 +36,9 @@
   <ItemGroup>
     <InternalsVisibleTo Include="WindowsPtt.Tests" />
   </ItemGroup>
+  <!-- Every Release publish installs the new build to %LocalAppData%\MurmurKey\App and restarts the app.
+       Opt out with -p:InstallAfterPublish=false. -->
+  <Target Name="InstallAndRestartAfterPublish" AfterTargets="Publish" Condition="'$(Configuration)' == 'Release' And '$(InstallAfterPublish)' != 'false'">
+    <Exec Command="powershell.exe -NoProfile -ExecutionPolicy Bypass -File &quot;$(MSBuildProjectDirectory)\scripts\install-and-restart.ps1&quot; -SourceExe &quot;$([System.IO.Path]::GetFullPath('$(PublishDir)'))$(AssemblyName).exe&quot;" />
+  </Target>
 </Project>

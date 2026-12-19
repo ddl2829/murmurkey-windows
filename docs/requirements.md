@@ -8,8 +8,8 @@ implementation is considered complete.
 
 | Capability | Status | Requirement outline |
 | --- | --- | --- |
-| Global push-to-talk | Implemented | Configurable key or modified key gesture; recording starts after a 100 ms hold. |
-| Tap-to-toggle dictation | Planned | Start/stop without holding a key; unambiguous cancel and timeout behavior. |
+| Global push-to-talk | Implemented | Configurable key or modified key gesture; recording starts after a 100 ms hold; presses under 0.3 s are discarded as taps. |
+| Tap-to-toggle dictation | Partial | Double-press starts hands-free recording and the next press ends it; 30-minute timeout. No cancel gesture yet. |
 | Separate cancel shortcut | Planned | Discard or preserve the current audio according to an explicit recovery policy. |
 | Multiple shortcuts/modes | Planned | Bind different gestures to dictation profiles, commands, notes, or languages. |
 | Microphone selection | Planned | Enumerate devices, test input, remember selection, and recover from device removal. |
@@ -26,12 +26,12 @@ implementation is considered complete.
 | Local `whisper.cpp` transcription | Implemented | Managed Windows runtime and selectable Whisper models. |
 | Model management | Partial | Automatic download exists; progress, size, checksum/signature verification, uninstall, disk planning, and compatibility reporting are absent. |
 | Multiple recognition engines | Planned | Provider interface for interchangeable local engines with capability and hardware metadata. |
-| Streaming transcription | Planned | Incremental preview with a clear distinction between provisional and committed text. |
+| Streaming transcription | Partial | The overlay shows a provisional preview by re-transcribing the latest 30 s about once a second; the pasted text always comes from a final pass. |
 | Language selection | Partial | Multilingual model names exist, but language selection/detection and quality contracts do not. |
 | Translation | Planned | Source/target language controls and preservation requirements. |
 | Speaker separation | Planned | File/meeting workflows with diarization and speaker correction. |
 | Timestamps | Planned | Segment/word timestamps for history, exports, captions, and media transcription. |
-| Specialized vocabulary | Planned | Personal dictionary, spoken/written forms, phrase biasing, and import/export. |
+| Specialized vocabulary | Partial | Dictionary of heard -> written replacements in Settings (whole word, case-insensitive, single pass). Phrase biasing and import/export are absent. |
 | Personal adaptation | Planned | Learn from explicit corrections with opt-in storage and reset/export controls. |
 
 ## 3. Text shaping and voice editing

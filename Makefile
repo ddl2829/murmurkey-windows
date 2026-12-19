@@ -2,9 +2,7 @@ DOTNET := /mnt/c/Program Files/dotnet/dotnet.exe
 CONFIGURATION := Release
 DIST_DIR := dist
 PUBLISH_DIR := $(DIST_DIR)
-PUBLISH_EXE := $(PUBLISH_DIR)/MurmurKey.exe
 PUBLISH_DIR_WIN := $(shell wslpath -w "$(CURDIR)/$(PUBLISH_DIR)")
-PUBLISH_EXE_WIN := $(shell wslpath -w "$(CURDIR)/$(PUBLISH_EXE)")
 
 .PHONY: restore build publish install clean help
 
@@ -12,9 +10,9 @@ help:
 	@printf '%s\n' \
 	'Available targets:' \
 	'  make restore  - Restore NuGet packages with Windows dotnet' \
-	'  make build    - Publish the single-file Windows executable' \
+	'  make build    - Publish, install to %LocalAppData%\MurmurKey\App, and restart the app' \
 	'  make publish  - Alias for make build' \
-	'  make install  - Copy the published exe to %LocalAppData%\MurmurKey\App' \
+	'  make install  - Alias for make build' \
 	'  make clean    - Remove build outputs'
 
 restore:
@@ -25,8 +23,8 @@ build: restore
 
 publish: build
 
+# Publishing installs and restarts the app (see the InstallAndRestartAfterPublish target).
 install: publish
-	powershell.exe -NoProfile -Command '$$ErrorActionPreference = "Stop"; $$dest = Join-Path $$env:LOCALAPPDATA "MurmurKey\App"; New-Item -ItemType Directory -Force -Path $$dest | Out-Null; Copy-Item "$(PUBLISH_EXE_WIN)" -Destination ($$dest + "\MurmurKey.exe") -Force; Write-Output ("Installed to " + $$dest + "\MurmurKey.exe")'
 
 clean:
 	"$(DOTNET)" clean

@@ -10,7 +10,7 @@ if errorlevel 1 (
   goto failed
 )
 if /i "%~1"=="--check" goto checked
-echo Writes the configured self-contained single-file win-x64 build to dist\MurmurKey.exe.
+echo Builds dist\MurmurKey.exe, installs it to %%LocalAppData%%\MurmurKey\App, and restarts MurmurKey.
 echo.
 dotnet publish -c Release -o dist
 if errorlevel 1 goto failed

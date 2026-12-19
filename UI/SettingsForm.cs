@@ -2,6 +2,7 @@ using System.Drawing;
 using System.Windows.Forms;
 using WindowsPtt.Config;
 using WindowsPtt.Interop;
+using WindowsPtt.Services;
 
 namespace WindowsPtt.UI;
 
@@ -24,6 +25,9 @@ public sealed class SettingsForm : Form
     private readonly NumericUpDown _channelsInput;
     private readonly Button _captureHotkeyButton;
     private readonly Label _hotkeyLabel;
+    private readonly CheckBox _livePreviewCheckbox;
+    private readonly TextBox _dictionaryTextBox;
+    private List<DictionaryEntry> _dictionary;
     private HotkeyGesture _hotkey;
     private bool _capturingHotkey;
     private Keys? _pendingModifierKey;
@@ -45,6 +49,19 @@ public sealed class SettingsForm : Form
         Font = new Font("Segoe UI", 10);
 
         _hotkey = settings.ParsedHotkey;
+        _dictionary = settings.Dictionary;
+        _livePreviewCheckbox = new CheckBox
+        {
+            Text = "Show what you are saying in the on-screen overlay while recording",
+            AutoSize = true,
+            Checked = settings.LivePreview,
+            ForeColor = Ink,
+            AccessibleName = "Show a live transcription preview while recording",
+            AccessibleDescription = "Transcribes in the background while you speak. Uses extra CPU.",
+            Margin = Padding.Empty
+        };
+        _dictionaryTextBox = CreateTextBox(TranscriptDictionary.Format(settings.Dictionary), "Dictionary rules, one per line", multiline: true, height: 120);
+        _dictionaryTextBox.AcceptsReturn = true;
 
         _whisperExeTextBox = CreateTextBox(settings.WhisperExecutablePath, "Whisper CLI executable path");
         _modelComboBox = new ComboBox
@@ -136,7 +153,7 @@ public sealed class SettingsForm : Form
             AutoSize = true,
             AutoSizeMode = AutoSizeMode.GrowAndShrink,
             ColumnCount = 2,
-            RowCount = 6,
+            RowCount = 9,
             BackColor = Paper,
             Margin = Padding.Empty,
             Padding = Padding.Empty,
@@ -152,8 +169,11 @@ public sealed class SettingsForm : Form
 
         AddSection(fields, 0, "PUSH TO TALK");
         AddField(fields, 1, "Shortcut", CreateHotkeyPanel());
-        AddSection(fields, 2, "RECOGNITION");
-        AddField(fields, 3, "Speech model", CreateModelPanel());
+        AddField(fields, 2, "Live preview", CreateLivePreviewPanel());
+        AddSection(fields, 3, "RECOGNITION");
+        AddField(fields, 4, "Speech model", CreateModelPanel());
+        AddSection(fields, 5, "DICTIONARY");
+        AddField(fields, 6, "Corrections", CreateDictionaryPanel());
 
         var advancedToggle = new CheckBox
         {
@@ -165,7 +185,7 @@ public sealed class SettingsForm : Form
             AccessibleDescription = "Show or hide engine paths, command arguments, and audio settings.",
             Margin = new Padding(0, 14, 0, 8)
         };
-        fields.Controls.Add(advancedToggle, 0, 4);
+        fields.Controls.Add(advancedToggle, 0, 7);
         fields.SetColumnSpan(advancedToggle, 2);
 
         var advancedFields = new TableLayoutPanel
@@ -195,7 +215,7 @@ public sealed class SettingsForm : Form
         AddField(advancedFields, 6, "Sample rate (Hz)", _sampleRateInput);
         AddField(advancedFields, 7, "Audio channels", _channelsInput);
         advancedFields.Visible = false;
-        fields.Controls.Add(advancedFields, 0, 5);
+        fields.Controls.Add(advancedFields, 0, 8);
         fields.SetColumnSpan(advancedFields, 2);
         advancedToggle.CheckedChanged += (_, _) => advancedFields.Visible = advancedToggle.Checked;
 
@@ -215,6 +235,24 @@ public sealed class SettingsForm : Form
         buttons.Controls.Add(saveButton);
         buttons.Controls.Add(cancelButton);
         layout.Controls.Add(buttons, 0, 2);
+        FormClosing += (_, e) =>
+        {
+            if (DialogResult != DialogResult.OK)
+            {
+                return;
+            }
+
+            var entries = TranscriptDictionary.Parse(_dictionaryTextBox.Text, out var errors);
+            if (errors.Count > 0)
+            {
+                MessageBox.Show(this, string.Join(Environment.NewLine, errors), "Check your dictionary", MessageBoxButtons.OK, MessageBoxIcon.Warning);
+                _dictionaryTextBox.Focus();
+                e.Cancel = true;
+                return;
+            }
+
+            _dictionary = entries;
+        };
         AcceptButton = saveButton;
         CancelButton = cancelButton;
     }
@@ -229,7 +267,9 @@ public sealed class SettingsForm : Form
         ThreadCount = (int)_threadCountInput.Value,
         Hotkey = _hotkey.ToString(),
         SampleRate = (int)_sampleRateInput.Value,
-        Channels = (int)_channelsInput.Value
+        Channels = (int)_channelsInput.Value,
+        LivePreview = _livePreviewCheckbox.Checked,
+        Dictionary = _dictionary
     };
 
     protected override bool ProcessCmdKey(ref Message msg, Keys keyData)
@@ -350,7 +390,43 @@ public sealed class SettingsForm : Form
         shortcutRow.Controls.Add(_captureHotkeyButton);
         shortcutRow.Controls.Add(_hotkeyLabel);
         panel.Controls.Add(shortcutRow, 0, 0);
-        panel.Controls.Add(CreateHelperLabel("Hold this shortcut while speaking. Press Esc to cancel capture."), 0, 1);
+        panel.Controls.Add(CreateHelperLabel("Hold this shortcut while speaking. Press Esc to cancel capture.\nDouble-press it for hands-free: MurmurKey keeps listening until you press it again,\nand Right Alt adds a screenshot of the focused window at that point in the text."), 0, 1);
+        return panel;
+    }
+
+    private Control CreateLivePreviewPanel()
+    {
+        var panel = new FlowLayoutPanel
+        {
+            FlowDirection = FlowDirection.TopDown,
+            Dock = DockStyle.Fill,
+            AutoSize = true,
+            WrapContents = false,
+            BackColor = Paper,
+            Margin = new Padding(0, 2, 0, 2)
+        };
+        panel.Controls.Add(_livePreviewCheckbox);
+        panel.Controls.Add(CreateHelperLabel("Transcribes in the background while you speak, which uses extra CPU."));
+        return panel;
+    }
+
+    private Control CreateDictionaryPanel()
+    {
+        var panel = new TableLayoutPanel
+        {
+            Dock = DockStyle.Fill,
+            AutoSize = true,
+            AutoSizeMode = AutoSizeMode.GrowAndShrink,
+            ColumnCount = 1,
+            RowCount = 2,
+            BackColor = Paper,
+            Margin = new Padding(0, 2, 0, 2)
+        };
+        panel.RowStyles.Add(new RowStyle(SizeType.Absolute, 124));
+        panel.RowStyles.Add(new RowStyle(SizeType.AutoSize));
+        _dictionaryTextBox.Dock = DockStyle.Fill;
+        panel.Controls.Add(_dictionaryTextBox, 0, 0);
+        panel.Controls.Add(CreateHelperLabel($"One per line: heard {TranscriptDictionary.Separator} replacement, e.g. \"cloud code {TranscriptDictionary.Separator} Claude Code\".\nWhole words, any capitalization. Leave the replacement empty to remove a word."), 0, 1);
         return panel;
     }
 

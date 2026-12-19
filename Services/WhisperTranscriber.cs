@@ -19,7 +19,8 @@ public sealed class WhisperTranscriber
         _createOutputBase = createOutputBase;
     }
 
-    public async Task<string> TranscribeAsync(AppSettings settings, string inputPath, CancellationToken cancellationToken)
+    /// <param name="verbose">False for live-preview passes, which would otherwise log every partial transcript.</param>
+    public async Task<string> TranscribeAsync(AppSettings settings, string inputPath, CancellationToken cancellationToken, bool verbose = true)
     {
         if (!File.Exists(settings.WhisperExecutablePath))
         {
@@ -52,7 +53,7 @@ public sealed class WhisperTranscriber
         try
         {
             using var process = new Process { StartInfo = startInfo };
-            _logger.Info($"Starting whisper-cpp. exe='{settings.WhisperExecutablePath}', model='{settings.WhisperModelPath}', input='{inputPath}'");
+            if (verbose) _logger.Info($"Starting whisper-cpp. exe='{settings.WhisperExecutablePath}', model='{settings.WhisperModelPath}', input='{inputPath}'");
             process.Start();
 
             var stdoutTask = process.StandardOutput.ReadToEndAsync();
@@ -65,7 +66,7 @@ public sealed class WhisperTranscriber
             {
                 if (!process.HasExited)
                 {
-                    _logger.Info($"Stopping cancelled whisper-cpp process. pid={process.Id}");
+                    if (verbose) _logger.Info($"Stopping cancelled whisper-cpp process. pid={process.Id}");
                     try
                     {
                         process.Kill(entireProcessTree: true);
@@ -107,14 +108,22 @@ public sealed class WhisperTranscriber
             if (File.Exists(outputFile))
             {
                 var text = (await File.ReadAllTextAsync(outputFile, cancellationToken)).Trim();
-                _logger.Info($"whisper-cpp completed successfully. transcript_length={text.Length}");
-                _logger.Info($"whisper-cpp transcript='{EscapeForLog(text)}'");
+                if (verbose)
+                {
+                    _logger.Info($"whisper-cpp completed successfully. transcript_length={text.Length}");
+                    _logger.Info($"whisper-cpp transcript='{EscapeForLog(text)}'");
+                }
+
                 return text;
             }
 
             var trimmedStdout = stdout.Trim();
-            _logger.Info($"whisper-cpp completed successfully using stdout fallback. transcript_length={trimmedStdout.Length}");
-            _logger.Info($"whisper-cpp transcript='{EscapeForLog(trimmedStdout)}'");
+            if (verbose)
+            {
+                _logger.Info($"whisper-cpp completed successfully using stdout fallback. transcript_length={trimmedStdout.Length}");
+                _logger.Info($"whisper-cpp transcript='{EscapeForLog(trimmedStdout)}'");
+            }
+
             return trimmedStdout;
         }
         finally

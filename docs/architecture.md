@@ -5,16 +5,19 @@
 MurmurKey is a .NET 8 Windows Forms tray application targeting `win-x64`.
 
 ```text
-Global keyboard hook
+Global keyboard hook (hold, double-press, Right Alt)
         |
         v
-TrayAppContext --> RecordingSession (NAudio) --> temporary WAV
-        |                                      |
-        |                                      v
-        +--> runtime/model download --> whisper-cli child process
+TrayAppContext --> DictationSession --> RecordingSession (NAudio, in memory)
+        |               |      |              |
+        |               |      +-- screenshot split points (WindowScreenshotService)
+        |               |                     |
+        |               +-- live preview ---> whisper-cli on the latest 30 s --> TranscriptionOverlay
+        |                                     |
+        +--> runtime/model download --> whisper-cli per segment (temporary WAVs)
                                                |
                                                v
-                                      transcript filtering
+                       TranscriptComposer: filter + TranscriptDictionary + screenshot paths
                                                |
                                                v
                                  clipboard + simulated Ctrl+V
@@ -27,7 +30,12 @@ Current durable locations:
 - Transcript history: `%LocalAppData%\MurmurKey\history.json` (latest 500 results)
 - Models: `%LocalAppData%\MurmurKey\Models`
 - Runtime: `%LocalAppData%\MurmurKey\Runtime`
-- Makefile installation: `%LocalAppData%\MurmurKey\App`
+- Hands-free screenshots: `%LocalAppData%\MurmurKey\Screenshots`
+- Installation (each Release publish): `%LocalAppData%\MurmurKey\App`
+
+Dictation input: holding the shortcut records until release; presses under 0.3 s are taps and are discarded. Two taps within 0.4 s start hands-free recording, which the next press ends. In hands-free mode, the hook swallows Right Alt and marks a screenshot at the current audio offset. Capture runs after the hook callback returns, because a slow low-level hook is removed by Windows. When recording ends, each audio segment between screenshots is transcribed separately and the screenshot paths are interleaved with the text. The overlay is a no-activate, click-through, topmost window excluded from screen capture.
+
+Install and restart: the `InstallAndRestartAfterPublish` MSBuild target runs `scripts/install-and-restart.ps1` after every Release publish. The app listens on the named auto-reset event `Local\MurmurKey.Exit` and exits gracefully when it is signaled. The script signals until no copy remains, stops any copy still running after the timeout, then copies and starts the new build.
 
 Current strengths:
 
@@ -81,7 +89,10 @@ If history or recovery is selected, define records such as:
 - `Profile`: activation, audio, recognition, formatting, insertion, app match.
 
 Do not collect application identity, selected/surrounding target text,
-accessibility content, or screenshots for recognition or shaping. Target
+accessibility content, or screenshots for recognition or shaping. The one
+exception to screenshot capture is explicit: a hands-free Right Alt press saves
+the focused window to the Screenshots folder so its path can be dictated. It is
+never fed to recognition. Target
 identity may exist transiently only to deliver text safely and must not be
 written to history or logs. Persist transcripts according to the history policy.
 Never promote temporary audio into durable history.
