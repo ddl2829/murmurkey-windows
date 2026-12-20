@@ -192,7 +192,6 @@ internal sealed class DictionaryEditor : TableLayoutPanel
         _add.Text = editing ? "Update" : "Add";
         _add.AccessibleName = editing ? "Update correction" : "Add correction";
         _add.Enabled = Normalize(_heard.Text).Length > 0;
-        Theme.ApplyButtonColors(_add, primary: false);
     }
 
     private void UpdateEmptyState()

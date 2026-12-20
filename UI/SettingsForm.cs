@@ -26,7 +26,7 @@ public sealed class SettingsForm : Form
     private readonly NumericUpDown _threadCountInput;
     private readonly NumericUpDown _sampleRateInput;
     private readonly NumericUpDown _channelsInput;
-    private readonly Button _captureHotkeyButton;
+    private readonly KeyButton _captureHotkeyButton;
     private readonly Label _hotkeyLabel;
     private readonly CheckBox _livePreviewCheckbox;
     private readonly DictionaryEditor _dictionaryEditor;
@@ -46,6 +46,7 @@ public sealed class SettingsForm : Form
     {
         Text = "MurmurKey Settings";
         Icon = AppIconLoader.LoadTrayIcon();
+        Theme.BrandTitleBar(this);
         FormBorderStyle = FormBorderStyle.FixedDialog;
         MaximizeBox = false;
         MinimizeBox = false;
@@ -127,11 +128,11 @@ public sealed class SettingsForm : Form
 
         var header = Column(ColumnWidth * 2 + ColumnGap);
         header.Controls.Add(new WrapLabel("Settings", Theme.Semibold(18), Theme.Ink, ColumnWidth));
-        header.Controls.Add(new WrapLabel("Choose how you start dictating, what MurmurKey listens with, and how it fixes words.", Theme.Regular(10), Theme.Muted, ColumnWidth * 2 + ColumnGap) { Margin = new Padding(0, 4, 0, 16) });
+        header.Controls.Add(new WrapLabel("Choose how you start dictating, what MurmurKey listens with, and how it fixes words.", Theme.Regular(10), Theme.Muted, ColumnWidth * 2 + ColumnGap) { Margin = new Padding(0, 4, 0, 14) });
         var generalTab = new TabButton("General");
-        var advancedTab = new TabButton("Advanced") { Margin = new Padding(24, 0, 0, 0) };
+        var advancedTab = new TabButton("Advanced") { Margin = new Padding(8, 0, 0, 0) };
         header.Controls.Add(Row(generalTab, advancedTab));
-        header.Controls.Add(new Panel { Size = new Size(ColumnWidth * 2 + ColumnGap, 1), BackColor = Theme.Border, Margin = new Padding(0, 0, 0, 24) });
+        header.Controls.Add(new Panel { Size = new Size(ColumnWidth * 2 + ColumnGap, 1), BackColor = Theme.Border, Margin = new Padding(0, 2, 0, 24) });
         root.Controls.Add(header, 0, 0);
 
         var left = Column(ColumnWidth);
@@ -361,8 +362,7 @@ public sealed class SettingsForm : Form
         _pendingModifierKey = null;
         _capturingHotkey = true;
         _captureHotkeyButton.Text = "Listening…";
-        _captureHotkeyButton.BackColor = Theme.AccentSoft;
-        _captureHotkeyButton.FlatAppearance.BorderColor = Theme.Accent;
+        _captureHotkeyButton.Highlighted = true;
         _hotkeyLabel.ForeColor = Theme.Muted;
         _hotkeyLabel.Font = Theme.Regular(9.5f);
         _hotkeyLabel.Text = "Press a key or combination, such as Right Ctrl, F8, or Ctrl + Shift + D";
@@ -373,7 +373,7 @@ public sealed class SettingsForm : Form
         _pendingModifierKey = null;
         _capturingHotkey = false;
         _captureHotkeyButton.Text = "Change shortcut";
-        Theme.ApplyButtonColors(_captureHotkeyButton, primary: false);
+        _captureHotkeyButton.Highlighted = false;
         _hotkeyLabel.ForeColor = Theme.Accent;
         _hotkeyLabel.Font = Theme.Semibold(10.5f);
         _hotkeyLabel.Text = _hotkey.ToDisplayString();

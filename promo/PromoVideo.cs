@@ -17,11 +17,12 @@ internal sealed class PromoVideo
     // Between two desktop scenes a long dissolve shows both editors' text at once; keep it short.
     private const double QuickFade = 0.25;
 
-    private static readonly Color Slate = Color.FromArgb(22, 28, 37);
+    // The app's brand navy and the overlay's on-navy state colors (Theme and ActivityPalette.OnNavy).
+    private static readonly Color Slate = Color.FromArgb(15, 34, 66);
     private static readonly Color Cyan = Color.FromArgb(34, 211, 238);
-    private static readonly Color Mist = Color.FromArgb(148, 163, 184);
-    private static readonly Color Listening = Color.FromArgb(220, 38, 38);
-    private static readonly Color Transcribing = Color.FromArgb(79, 70, 229);
+    private static readonly Color Mist = Color.FromArgb(160, 177, 202);
+    private static readonly Color Listening = Color.FromArgb(248, 113, 113);
+    private static readonly Color Transcribing = Color.FromArgb(165, 180, 252);
 
     // The desktop scenes imitate a display at 150% scaling, so the overlay reads clearly in 1080p.
     private const float UiScale = 1.5f;
@@ -315,9 +316,17 @@ internal sealed class PromoVideo
                 lg.FillPath(background, path);
             }
 
+            // The app icon's voice bars, as TranscriptionOverlay draws them.
             using (var brush = new SolidBrush(dot))
             {
-                lg.FillEllipse(brush, S(18), S(14), S(12), S(12));
+                var bar = S(14) / 4.2f;
+                var gap = (S(14) - bar * 3) / 2;
+                foreach (var (i, level) in new[] { (0, 0.55f), (1, 1f), (2, 0.55f) })
+                {
+                    var h = S(18) * level;
+                    using var path = Rounded(new RectangleF(S(18) + i * (bar + gap), S(11) + (S(18) - h) / 2, bar, h), bar / 2);
+                    lg.FillPath(brush, path);
+                }
             }
 
             const TextFormatFlags line = TextFormatFlags.NoPrefix | TextFormatFlags.EndEllipsis | TextFormatFlags.SingleLine;

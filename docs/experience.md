@@ -35,9 +35,10 @@
 - The tray icon carries a corner badge per activity (none when ready; red
   listening; blue preparing or transcribing; orange needs attention), and the
   tooltip names the state, so color is never the only cue.
-- The dashboard status band shows the same state as a colored dot and text. The
-  dot pulses while listening unless Windows animation effects are turned off.
-  The band is a polite live region for screen readers.
+- The dashboard status band shows the same state as the app icon's voice bars,
+  tinted per state, beside the status text. The bars move like a level meter
+  while listening unless Windows animation effects are turned off. The overlay
+  shows the same bars. The band is a polite live region for screen readers.
 - History rows use relative dates ("Today", "Yesterday"); the transcript detail
   shows the exact local time and offset. Rows that were not pasted are marked
   in amber text.

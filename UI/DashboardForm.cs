@@ -15,7 +15,6 @@ public sealed class DashboardForm : Form
     private readonly Label _resultCount;
     private readonly Label _status;
     private readonly Panel _statusBand;
-    private readonly Panel _statusIndicator;
     private readonly System.Windows.Forms.Timer _pulseTimer = new() { Interval = 50 };
     private readonly System.Windows.Forms.Timer _feedbackTimer = new() { Interval = 3000 };
     private AppActivity _activity = AppActivity.Ready;
@@ -44,6 +43,7 @@ public sealed class DashboardForm : Form
         _onError = onError;
         Text = "MurmurKey • Your voice, in flow";
         Icon = AppIconLoader.LoadTrayIcon();
+        Theme.BrandTitleBar(this);
         BackColor = Theme.Canvas;
         ForeColor = Theme.Ink;
         Font = Theme.Regular(10);
@@ -66,35 +66,26 @@ public sealed class DashboardForm : Form
 
 
 
-        _statusBand = new Panel { Dock = DockStyle.Fill, BackColor = Theme.AccentSoft, Margin = Padding.Empty };
-        _status = new FlushLabel("Ready", Theme.Semibold(10), Color.FromArgb(11, 85, 104))
+        // Top row: a navy keycap band holding the voice-bar glyph, the status, and Settings.
+        _statusBand = new Panel { Dock = DockStyle.Fill, BackColor = Theme.Navy, Margin = Padding.Empty };
+        _statusBand.Paint += PaintStatusBand;
+        _status = new FlushLabel("Ready", Theme.Semibold(10), Theme.OnNavy)
         {
             AccessibleName = "Application status",
             AccessibleRole = AccessibleRole.StatusBar,
             LiveSetting = System.Windows.Forms.Automation.AutomationLiveSetting.Polite,
             AccessibleDescription = "Current recording and transcription status."
         };
-        // A state dot beside the status text: steady for most states, gently pulsing while listening.
-        _statusIndicator = new Panel { Dock = DockStyle.Left, Width = 44, AccessibleRole = AccessibleRole.None };
-        _statusIndicator.Paint += PaintStatusIndicator;
-        _statusBand.Controls.Add(_status);
-        _statusBand.Controls.Add(_statusIndicator);
-        // Top row: the status band with Settings beside it, both the full row height.
-        var settingsButton = Theme.Button("&Settings");
-        settingsButton.Dock = DockStyle.Fill;
+        _status.BackColor = Theme.Navy;
+        var settingsButton = new KeyButton("&Settings", KeyStyle.OnNavy, 32) { Dock = DockStyle.Right };
         settingsButton.Click += (_, _) => settings();
-        var top = new TableLayoutPanel { Dock = DockStyle.Fill, ColumnCount = 3, RowCount = 1, Margin = Padding.Empty };
-        top.RowStyles.Add(new RowStyle(SizeType.Percent, 100));
-        top.ColumnStyles.Add(new ColumnStyle(SizeType.Percent, 100));
-        AddColumn(top, 12);
-        top.ColumnStyles.Add(new ColumnStyle(SizeType.AutoSize));
-        top.Controls.Add(_statusBand, 0, 0);
-        top.Controls.Add(settingsButton, 2, 0);
-        layout.Controls.Add(top, 0, 0);
+        _statusBand.Controls.Add(_status);
+        _statusBand.Controls.Add(settingsButton);
+        layout.Controls.Add(_statusBand, 0, 0);
         _pulseTimer.Tick += (_, _) =>
         {
-            _pulsePhase = (_pulsePhase + 0.08f) % 1f;
-            _statusIndicator.Invalidate();
+            _pulsePhase = (_pulsePhase + 0.04f) % 1f;
+            _statusBand.Invalidate(GlyphBounds());
         };
         VisibleChanged += (_, _) => UpdatePulse();
 
@@ -289,6 +280,8 @@ public sealed class DashboardForm : Form
         }
 
         _results.ItemHeight = (int)Math.Round(64 * scale);
+        // The status text starts after the glyph; Settings sits 8 px inside the band.
+        _statusBand.Padding = new Padding((int)Math.Round(54 * scale), (int)Math.Round(8 * scale), (int)Math.Round(8 * scale), (int)Math.Round(8 * scale));
         PerformLayout();
     }
 
@@ -297,12 +290,9 @@ public sealed class DashboardForm : Form
         _status.Text = status;
         _status.AccessibleDescription = status;
         _activity = activity;
-        var (back, fore) = ActivityPalette.Band(activity);
-        _statusBand.BackColor = _status.BackColor = _statusIndicator.BackColor = back;
-        _status.ForeColor = fore;
         _pulsePhase = 0;
         UpdatePulse();
-        _statusIndicator.Invalidate();
+        _statusBand.Invalidate(GlyphBounds());
     }
 
     /// <summary>Name of the push-to-talk shortcut, used in guidance text.</summary>
@@ -330,24 +320,41 @@ public sealed class DashboardForm : Form
     [return: System.Runtime.InteropServices.MarshalAs(System.Runtime.InteropServices.UnmanagedType.Bool)]
     private static extern bool SystemParametersInfo(uint action, uint param, [System.Runtime.InteropServices.MarshalAs(System.Runtime.InteropServices.UnmanagedType.Bool)] ref bool value, uint winIni);
 
-    private void PaintStatusIndicator(object? sender, PaintEventArgs e)
+    /// <summary>Where the voice-bar glyph sits: 16 px in from the band's edge, matching the card and pane text insets.</summary>
+    private Rectangle GlyphBounds()
     {
-        e.Graphics.SmoothingMode = System.Drawing.Drawing2D.SmoothingMode.AntiAlias;
-        var scale = _statusIndicator.DeviceDpi / 96f;
-        var diameter = 10 * scale;
-        // The dot sits 16 px in from the band's edge, matching the card and pane text insets.
-        var center = new PointF(16 * scale + diameter / 2, _statusIndicator.Height / 2f);
-        var color = ActivityPalette.Badge(_activity);
-        if (_pulseTimer.Enabled)
+        var scale = _statusBand.DeviceDpi / 96f;
+        var size = new SizeF(22 * scale, 22 * scale);
+        return Rectangle.Round(new RectangleF(16 * scale, (_statusBand.Height - size.Height) / 2, size.Width, size.Height));
+    }
+
+    private void PaintStatusBand(object? sender, PaintEventArgs e)
+    {
+        var g = e.Graphics;
+        var scale = _statusBand.DeviceDpi / 96f;
+        using (var back = new SolidBrush(Theme.Canvas))
         {
-            // Expanding ring that fades out, like a soft "on air" light.
-            var ring = diameter * (1 + _pulsePhase * 1.2f);
-            using var halo = new SolidBrush(Color.FromArgb((int)(110 * (1 - _pulsePhase)), color));
-            e.Graphics.FillEllipse(halo, center.X - ring / 2, center.Y - ring / 2, ring, ring);
+            g.FillRectangle(back, _statusBand.ClientRectangle);
         }
 
-        using var dot = new SolidBrush(color);
-        e.Graphics.FillEllipse(dot, center.X - diameter / 2, center.Y - diameter / 2, diameter, diameter);
+        g.SmoothingMode = System.Drawing.Drawing2D.SmoothingMode.AntiAlias;
+        using (var navy = new SolidBrush(Theme.Navy))
+        using (var path = Theme.Rounded(new RectangleF(0, 0, _statusBand.Width, _statusBand.Height), 8 * scale))
+        {
+            g.FillPath(navy, path);
+        }
+
+        // The icon's voice bars in the state's color; they move like a level meter while listening.
+        var color = ActivityPalette.OnNavy(_activity);
+        if (_pulseTimer.Enabled)
+        {
+            float Level(float offset) => 0.35f + 0.65f * MathF.Abs(MathF.Sin((_pulsePhase + offset) * MathF.PI * 2));
+            Theme.DrawVoiceBars(g, GlyphBounds(), color, Level(0.15f), Level(0.5f), Level(0.8f));
+        }
+        else
+        {
+            Theme.DrawVoiceBars(g, GlyphBounds(), color);
+        }
     }
 
     public void RefreshResults(bool selectLatest = false)
@@ -502,16 +509,16 @@ public sealed class DashboardForm : Form
 
     private (Panel Panel, Label Value) CreateStatCard(string title)
     {
-        var panel = new BorderPanel
+        var panel = new KeycapCard
         {
-            Padding = new Padding(16, 14, 16, 12),
+            Padding = new Padding(16, 14, 16, 14),
             AccessibleRole = AccessibleRole.Grouping,
             AccessibleName = title
         };
         var content = new TableLayoutPanel { Dock = DockStyle.Fill, ColumnCount = 1, Margin = Padding.Empty, BackColor = Theme.Surface };
         content.ColumnStyles.Add(new ColumnStyle(SizeType.Percent, 100));
         AddRows(content, 18, -1);
-        var value = new FlushLabel("0", Theme.Semibold(20), Theme.Ink) { AccessibleName = title, TextAlign = ContentAlignment.BottomLeft };
+        var value = new FlushLabel("0", Theme.Semibold(20), Theme.Navy) { AccessibleName = title, TextAlign = ContentAlignment.BottomLeft };
         panel.Controls.Add(content);
         content.Controls.Add(new FlushLabel(title, Theme.Semibold(8.5f), Theme.Muted) { TextAlign = ContentAlignment.TopLeft }, 0, 0);
         content.Controls.Add(value, 0, 1);

@@ -18,9 +18,9 @@ public sealed class TranscriptionOverlay : Form
     private const int WS_EX_NOACTIVATE = 0x08000000;
     private const int PreviewCharacters = 180;
 
-    private static readonly Color Background = Color.FromArgb(22, 28, 37);
+    private static readonly Color Background = Theme.Navy;
     private static readonly Color Title = Color.FromArgb(241, 245, 249);
-    private static readonly Color Hint = Color.FromArgb(148, 163, 184);
+    private static readonly Color Hint = Theme.OnNavyMuted;
     private static readonly Color PreviewText = Color.FromArgb(226, 232, 240);
 
     private readonly Font _titleFont = new("Segoe UI", 10.5f, FontStyle.Bold);
@@ -139,14 +139,12 @@ public sealed class TranscriptionOverlay : Form
     {
         var graphics = e.Graphics;
         graphics.SmoothingMode = SmoothingMode.AntiAlias;
-        var dot = Scale(12);
+        // The app icon's voice bars, in the state's color, beside the title.
+        var glyph = Scale(14);
         var left = Scale(18);
-        using (var brush = new SolidBrush(ActivityPalette.Badge(_activity)))
-        {
-            graphics.FillEllipse(brush, left, Scale(14), dot, dot);
-        }
+        Theme.DrawVoiceBars(graphics, new RectangleF(left, Scale(11), glyph, Scale(18)), ActivityPalette.OnNavy(_activity));
 
-        var textLeft = left + dot + Scale(14);
+        var textLeft = left + glyph + Scale(12);
         var textWidth = ClientSize.Width - textLeft - Scale(18);
         const TextFormatFlags line = TextFormatFlags.NoPrefix | TextFormatFlags.EndEllipsis | TextFormatFlags.SingleLine;
         TextRenderer.DrawText(graphics, _title, _titleFont, new Rectangle(textLeft, Scale(8), textWidth, _titleFont.Height + Scale(2)), Title, line);

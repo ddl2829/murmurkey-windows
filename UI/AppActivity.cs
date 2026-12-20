@@ -27,12 +27,13 @@ internal static class ActivityPalette
         _ => Color.FromArgb(13, 148, 136)
     };
 
-    public static (Color Back, Color Fore) Band(AppActivity activity) => activity switch
+    /// <summary>The voice-bar glyph's color on the navy brand surfaces (status band and overlay).</summary>
+    public static Color OnNavy(AppActivity activity) => activity switch
     {
-        AppActivity.Listening => (Color.FromArgb(254, 236, 236), Color.FromArgb(153, 27, 27)),
-        AppActivity.Transcribing or AppActivity.Preparing => (Color.FromArgb(236, 237, 254), Color.FromArgb(55, 48, 163)),
-        AppActivity.Attention => (Color.FromArgb(254, 243, 224), Color.FromArgb(146, 64, 14)),
-        _ => (Theme.AccentSoft, Color.FromArgb(11, 85, 104))
+        AppActivity.Listening => Color.FromArgb(248, 113, 113),
+        AppActivity.Transcribing or AppActivity.Preparing => Color.FromArgb(165, 180, 252),
+        AppActivity.Attention => Color.FromArgb(251, 191, 36),
+        _ => Theme.Glow
     };
 }
 
