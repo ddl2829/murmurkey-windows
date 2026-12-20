@@ -24,8 +24,9 @@ public sealed class TranscriptFilterTests
     [Theory]
     [InlineData("I'd rather the text come through [BLANK_AUDIO] as one stream.", "I'd rather the text come through as one stream.")]
     [InlineData("So... I paused here … and kept going...", "So I paused here and kept going")]
-    [InlineData("Ship it (laughs), then [MUSIC].", "Ship it, then.")]
-    public void InlineMarkersAndPauseEllipsesAreRemoved(string transcript, string expected)
+    [InlineData("Ship it [laughs], then [MUSIC].", "Ship it, then.")]
+    [InlineData("Call (555) 123-4567 about the .NET 10 move (after QA).", "Call (555) 123-4567 about the .NET 10 move (after QA).")]
+    public void BracketMarkersAndPauseEllipsesAreRemovedButSpeechIsKept(string transcript, string expected)
     {
         Assert.True(TranscriptFilter.TryGetPasteableText(transcript, out var text));
         Assert.Equal(expected, text);

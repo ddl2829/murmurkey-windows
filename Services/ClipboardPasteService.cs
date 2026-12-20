@@ -21,15 +21,12 @@ public sealed class ClipboardPasteService
 
         _logger.Info($"Preparing clipboard paste. text='{EscapeForLog(text)}'");
 
+        await WaitForModifierReleaseAsync(cancellationToken);
+
+        // Set the clipboard right before pasting so nothing can replace it in between.
         await RunStaAsync(() =>
         {
             Clipboard.SetDataObject(CreatePrivateTextData(text), copy: true, retryTimes: 10, retryDelay: 100);
-        }, cancellationToken);
-
-        await WaitForModifierReleaseAsync(cancellationToken);
-
-        await RunStaAsync(() =>
-        {
             SendKeys.SendWait("^v");
             SendKeys.SendWait(" ");
         }, cancellationToken);

@@ -8,7 +8,7 @@ This page lists what the current build does and where it falls short. [architect
 - **Hands-free:** a double-press starts recording and the next press ends it. Recordings stop after 30 minutes. There is no cancel gesture.
 - **Screenshots:** in hands-free mode, Right Alt saves the focused window and inserts the image path at that point in the transcript.
 - **Wake phrase (opt-in):** configurable start and stop phrases (default "start transcription" and "stop transcription"), recognized locally by Whisper with tolerant matching. False-positive rates have not been measured.
-- **Microphone:** Settings lists recording devices and remembers the choice by name. An unplugged choice falls back to the Windows default with a notice. There is no input-level test.
+- **Microphone:** Settings lists recording devices and remembers the choice by name. An unplugged choice falls back to the Windows default with a notice. If the device fails mid-recording, the audio captured so far is still transcribed. There is no input-level test.
 - **Audio format:** sample rate and channels are configurable on the Advanced tab without validation.
 
 ## Recognition
@@ -21,7 +21,7 @@ This page lists what the current build does and where it falls short. [architect
 
 ## Text shaping
 
-- Whisper's non-speech markers such as `[BLANK_AUDIO]` or `(music)` are removed wherever they appear, and a transcript with nothing else is not pasted.
+- Whisper's square-bracket markers such as `[BLANK_AUDIO]` are removed wherever they appear, as are lines that are only a parenthesized label such as `(music)`. Other parentheses are kept. A transcript with nothing else is not pasted.
 - Pause ellipses (`...` or `…`) are removed, and transcript lines are flattened into one normalized line, so dictation reads as a continuous stream.
 - Optional spoken commands: "new line", "new paragraph", and "scratch that" (which deletes the unfinished sentence, or the previous one when nothing new was said). Off by default because a literal use of the phrase cannot be told apart.
 
@@ -48,6 +48,6 @@ This page lists what the current build does and where it falls short. [architect
 - **Custom runtime path:** a custom executable path that does not exist triggers a download into the managed folder and then fails on each dictation.
 - **Shortcut overlap:** holding Right Ctrl for more than 100 ms as part of an ordinary shortcut (Right Ctrl+C) starts a recording.
 - **Leftover temp files:** a crash can leave `windows-ptt-*` WAV files in the Windows temp folder; there is no startup sweep.
-- **Busy state:** a new dictation is ignored while a download or transcription is running.
+- **Shortcut passes through:** the shortcut key is not swallowed, so a non-modifier shortcut such as F8 also reaches the focused app, including its auto-repeat while held. The default Right Ctrl is unaffected. a new dictation is ignored while a download or transcription is running.
 - **Display scaling:** forms use fixed pixel layouts and have not been tested on mixed-DPI setups.
 - **Release tests:** the app sets a runtime identifier and self-contained output for every Release build, so `dotnet test -c Release` may fail; tests are run in Debug.

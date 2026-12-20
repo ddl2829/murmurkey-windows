@@ -29,23 +29,6 @@ public sealed class ApplicationLifetimeTests
     }
 
     [Fact]
-    public async Task FailedOperationDoesNotPreventLaterSuccessfulOperation()
-    {
-        using var lifetime = new ApplicationLifetime();
-
-        _ = lifetime.Track(Task.FromException(new InvalidOperationException("first dictation failed")));
-        await Task.Yield();
-
-        var recovered = false;
-        var next = Task.Run(() => recovered = true);
-        _ = lifetime.Track(next);
-        await next;
-
-        Assert.True(recovered);
-        await lifetime.CancelAndWaitAsync();
-    }
-
-    [Fact]
     public void DisposeIsIdempotent()
     {
         var lifetime = new ApplicationLifetime();

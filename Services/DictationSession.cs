@@ -149,8 +149,10 @@ public sealed class DictationSession : IDisposable
             start = end;
         }
 
+        // Words said right after the wake phrase join the first segment, so "scratch that" can reach them.
+        segments[0] = JoinPreview(_wakePrefix, segments[0]);
         var text = TranscriptComposer.Compose(segments, screenshots.Select(screenshot => screenshot.Path).ToList(), _dictionary, _settings.SpokenCommands);
-        return _stopPhrase is null ? text : JoinPreview(_wakePrefix, _stopPhrase.TrimFrom(text));
+        return _stopPhrase is null ? text : _stopPhrase.TrimFrom(text);
     }
 
     /// <summary>

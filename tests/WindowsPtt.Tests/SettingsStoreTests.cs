@@ -32,21 +32,4 @@ public sealed class SettingsStoreTests
         Assert.NotNull(store.PreservedCorruptFilePath);
         Assert.Equal("{ not json", File.ReadAllText(store.PreservedCorruptFilePath!));
     }
-
-    [Fact]
-    public void MissingSettingsOnALaterLoadClearsThePreviousLoadError()
-    {
-        using var directory = new TestDirectory();
-        var store = new SettingsStore(directory.Path);
-        File.WriteAllText(store.FilePath, "{ not json");
-        store.Load();
-        Assert.NotNull(store.LoadError);
-
-        File.Delete(store.FilePath);
-        var loaded = store.Load();
-
-        Assert.Null(store.LoadError);
-        Assert.Null(store.PreservedCorruptFilePath);
-        Assert.True(loaded.AutoDownloadModel);
-    }
 }

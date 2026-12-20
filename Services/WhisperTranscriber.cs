@@ -115,17 +115,30 @@ public sealed class WhisperTranscriber : IDisposable
 
         var pieces = new List<string>();
         var start = 0;
-        foreach (var end in AudioSplitter.FindCuts(pcm, format.AverageBytesPerSecond, format.BlockAlign, WhisperServer.MaxClipDuration).Append(pcm.Length))
+        try
         {
-            cancellationToken.ThrowIfCancellationRequested();
-            var piece = Path.Combine(Path.GetTempPath(), $"windows-ptt-piece-{Guid.NewGuid():N}.wav");
-            await using (var writer = new WaveFileWriter(piece, format))
+            foreach (var end in AudioSplitter.FindCuts(pcm, format.AverageBytesPerSecond, format.BlockAlign, WhisperServer.MaxClipDuration).Append(pcm.Length))
             {
-                writer.Write(pcm, start, end - start);
+                cancellationToken.ThrowIfCancellationRequested();
+                var piece = Path.Combine(Path.GetTempPath(), $"windows-ptt-piece-{Guid.NewGuid():N}.wav");
+                pieces.Add(piece);
+                await using (var writer = new WaveFileWriter(piece, format))
+                {
+                    writer.Write(pcm, start, end - start);
+                }
+
+                start = end;
+            }
+        }
+        catch
+        {
+            // The caller only cleans up pieces it receives; don't leave recorded audio in %TEMP%.
+            foreach (var piece in pieces)
+            {
+                File.Delete(piece);
             }
 
-            pieces.Add(piece);
-            start = end;
+            throw;
         }
 
         return pieces;

@@ -35,6 +35,9 @@ public sealed class ApplicationLifetime : IDisposable
             Task[] tasks;
             lock (_sync)
             {
+                // Drop finished work here rather than waiting for ObserveAsync, whose cleanup may be
+                // queued behind this loop on the UI thread.
+                _tasks.RemoveWhere(task => task.IsCompleted);
                 tasks = _tasks.ToArray();
             }
 

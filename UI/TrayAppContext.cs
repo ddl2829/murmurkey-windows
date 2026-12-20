@@ -650,14 +650,25 @@ public sealed class TrayAppContext : ApplicationContext
         _maxRecordingTimer.Stop();
         _logger.Info($"Recording stopped. duration={recording.ToDuration(recording.Length).TotalSeconds:N1}s, screenshots={dictation.ScreenshotCount}, discard={dictation.Discard}, exception_present={e.Exception is not null}");
 
+        var processing = false;
         if (e.Exception is not null)
         {
             _logger.Error("Recording stopped with an error.", e.Exception);
-            dictation.Dispose();
-            Overlay.HideOverlay();
             if (!_shutdownStarted)
             {
                 ShowError(e.Exception.Message);
+            }
+
+            // Keep what was recorded before the device failed.
+            processing = !dictation.Discard && !_shutdownStarted && recording.Length > 0;
+            if (processing)
+            {
+                _applicationLifetime.Track(ProcessRecordingAsync(dictation));
+            }
+            else
+            {
+                dictation.Dispose();
+                Overlay.HideOverlay();
             }
         }
         else if (dictation.Discard || _shutdownStarted)
@@ -667,6 +678,7 @@ public sealed class TrayAppContext : ApplicationContext
         }
         else
         {
+            processing = true;
             _applicationLifetime.Track(ProcessRecordingAsync(dictation));
         }
 
@@ -676,7 +688,8 @@ public sealed class TrayAppContext : ApplicationContext
             StartHandsFree();
         }
 
-        UpdateWakeListener();
+        // Processing restarts the listener when it finishes; until then it would compete for the engine.
+        if (!processing) UpdateWakeListener();
     }
 
     private async Task ProcessRecordingAsync(DictationSession dictation)
@@ -687,20 +700,14 @@ public sealed class TrayAppContext : ApplicationContext
             await dictation.StopPreviewAsync();
             using var gateLease = await _transcriptionGate.EnterAsync(_applicationLifetime.Token);
 
-            if (IsAssetPreparationInProgress())
-            {
-                _logger.Info("Recording rejected because application assets are still downloading.");
-                ShowStatus("Speech engine is still downloading. Please wait.", balloon: true);
-                return;
-            }
-
             while (!await PrepareAssetsAsync())
             {
                 // Settings changed while assets were being prepared; prepare for the new ones.
             }
 
             UpdateTray(() => _notifyIcon.Text = "MurmurKey - Transcribing");
-            var text = await dictation.TranscribeAsync(_applicationLifetime.Token);
+            // Off the UI thread, which also runs the keyboard hook: long clips mean seconds of WAV and split work.
+            var text = await Task.Run(() => dictation.TranscribeAsync(_applicationLifetime.Token));
             if (text.Length == 0)
             {
                 DashboardStatus($"No speech detected. Hold {GetCurrentHotkey().ToDisplayString()} and speak to try again.", AppActivity.Ready);

@@ -19,7 +19,7 @@ TrayAppContext --> DictationSession --> RecordingSession (NAudio, in memory)
                                                +--> whisper-cli fallback
                                                |
                                                v
-                       TranscriptComposer: filter + TranscriptDictionary + screenshot paths
+                       TranscriptComposer: filter + dictionary + SpokenCommands + screenshot paths
                                                |
                                                v
                                  clipboard + simulated Ctrl+V
@@ -41,7 +41,7 @@ Live preview: while recording, `DictationSession` re-transcribes the audio since
 
 Wake phrase (opt-in): while idle and with the model ready, `WakeWordListener` keeps a 16 kHz capture open and cuts it into utterances with a level detector (adaptive noise floor, 300 ms pre-roll, ends after 500 ms of quiet or at 5 s). Speech longer than 5 s is cut into pieces that each repeat the last 1.5 s of the one before, so a phrase spoken across a cut is still heard whole. Each utterance goes to the warm `whisper-server` without vocabulary hints; one is checked at a time, and while it runs the newest arrival waits (an older waiting one is dropped). `WakePhrase` matches the configured phrase word by word, allowing about one letter in four to differ (one in three when the word starts with the same three letters), or as one run of letters when Whisper split or merged a word. When it finds the start phrase, the tray app stops the listener and starts a hands-free `DictationSession` seeded with any words said after the phrase. That session always runs the background preview passes, even with the overlay preview off, and stops itself when a pass contains the stop phrase; the final transcript is cut at the stop phrase. The listener restarts once the clip has been handled.
 
-Text shaping, in order: `TranscriptFilter` drops marker-only lines, the dictionary applies corrections, and, if enabled, `SpokenCommands` acts on "new line", "new paragraph", and "scratch that" within each segment (so a command never reaches back past a screenshot). Every request to Whisper carries a prompt from `VocabularyPrompt`: the user's names and terms plus each dictionary replacement, capped at 600 characters.
+Text shaping, in order: `TranscriptFilter` removes square-bracket markers such as `[BLANK_AUDIO]`, lines that are only a parenthesized label such as `(music)`, and pause ellipses, then flattens the lines into one; the dictionary applies corrections, and, if enabled, `SpokenCommands` acts on "new line", "new paragraph", and "scratch that" within each segment (so a command never reaches back past a screenshot). Every request to Whisper carries a prompt from `VocabularyPrompt`: the user's names and terms plus each dictionary replacement, capped at 600 characters.
 
 Recognition: `WhisperTranscriber` sends each clip to a resident `whisper-server` (`WhisperServer`) on a free loopback port, so the model loads once. Every request uses the same `audio_ctx` of 768 encoder frames (about 15 s of Whisper's 1500-frame, 30 s window). It must never vary: in whisper.cpp 1.8.4 (the release where this was found; MurmurKey now installs 1.9.6), a request whose `audio_ctx` differs from the previous one corrupts later results (changed words, a repeated sentence, a stray "[Music]"), which surfaced as a doubled sentence after live-preview passes. Clips longer than 13.4 s (the window less a 2 s margin) are cut by `AudioSplitter` at the quietest 100 ms in the last 40% of each allowed span, and the pieces are transcribed in order and joined. The server is restarted when its executable, model, or thread count changes, and it is assigned to a kill-on-close job object so it cannot outlive MurmurKey. If the server is missing, fails to start, or a request fails, the clip is transcribed with `whisper-cli` and the user's argument template. A server that failed to start is not retried until those settings change.
 
@@ -51,7 +51,7 @@ Lifecycle:
 
 - Application-lifetime cancellation is threaded through downloads,
   transcription, delayed activation, insertion, and shutdown.
-- Cancelled transcription terminates the process tree.
+- Cancelling a `whisper-cli` transcription terminates its process tree; cancelling a server request abandons the HTTP call and leaves the resident server running.
 - Partial model/runtime/transcript/audio artifacts have cleanup paths.
 - A failed serialized operation releases its gate for later dictation.
 

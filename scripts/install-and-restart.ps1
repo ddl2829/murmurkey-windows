@@ -4,8 +4,8 @@ Installs a published MurmurKey.exe to %LocalAppData%\MurmurKey\App and restarts 
 
 .DESCRIPTION
 Runs automatically after `dotnet publish -c Release` (see WindowsPtt.csproj). Running copies,
-including a `dotnet run` development copy, are asked to exit through MurmurKey's exit signal so
-an in-progress dictation finishes cleanly; copies that do not respond within the timeout are
+including a `dotnet run` development copy, are asked to exit through MurmurKey's exit signal
+(an in-progress dictation is discarded); copies that do not respond within the timeout are
 stopped. The installed build is then started.
 #>
 param(
