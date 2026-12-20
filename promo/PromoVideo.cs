@@ -6,7 +6,7 @@ using System.Windows.Forms;
 
 namespace MurmurKey.Promo;
 
-/// <summary>The 30-second timeline: seven scenes joined by short crossfades.</summary>
+/// <summary>The 30-second timeline: seven scenes joined by short crossfades, each timed to its voiceover line (see <see cref="Soundtrack"/>).</summary>
 internal sealed class PromoVideo
 {
     public const int Width = 1920;
@@ -35,12 +35,12 @@ internal sealed class PromoVideo
         _scenes =
         [
             (0.0, Title, 0),
-            (4.0, PushToTalk, Fade),
-            (12.0, HandsFree, QuickFade),
-            (18.0, WakePhrase, QuickFade),
-            (21.5, Dashboard, Fade),
-            (25.0, Dictionary, Fade),
-            (27.5, EndCard, Fade)
+            (4.4, PushToTalk, Fade),
+            (11.5, HandsFree, QuickFade),
+            (17.1, WakePhrase, QuickFade),
+            (20.5, Dashboard, Fade),
+            (23.5, Dictionary, Fade),
+            (25.6, EndCard, Fade)
         ];
     }
 
@@ -93,7 +93,8 @@ internal sealed class PromoVideo
 
     private void PushToTalk(Graphics g, double t)
     {
-        const double pressAt = 0.6, releaseAt = 5.6, pasteAt = 6.3;
+        // The voiceover says "Hold" at 0.2 s and "Let go" at 4.3 s.
+        const double pressAt = 0.5, releaseAt = 4.35, pasteAt = 4.95;
         var listening = t >= pressAt && t < releaseAt;
         var spoken = Words(SampleHistory.PushToTalkText, (t - pressAt - 0.5) / (releaseAt - pressAt - 0.8));
         var pasted = t >= pasteAt ? Typed(SampleHistory.PushToTalkText, (t - pasteAt) / 0.35) : string.Empty;
@@ -121,7 +122,8 @@ internal sealed class PromoVideo
 
     private void HandsFree(Graphics g, double t)
     {
-        const double startAt = 0.7, shotAt = 2.6, stopAt = 4.5, pasteAt = 5.0;
+        // The voiceover says "Double-press" at 0.25 s and "Right Alt" at 2.2 s.
+        const double startAt = 0.65, shotAt = 2.3, stopAt = 4.0, pasteAt = 4.45;
         var before = SampleHistory.HandsFreeBefore;
         var spokenBefore = Words(before, (t - startAt - 0.2) / (shotAt - startAt - 0.3));
         var spokenAfter = t > shotAt + 0.3 ? Words(SampleHistory.HandsFreeAfter, (t - shotAt - 0.4) / (stopAt - shotAt - 0.6)) : string.Empty;
@@ -159,16 +161,17 @@ internal sealed class PromoVideo
 
     private void WakePhrase(Graphics g, double t)
     {
-        const double heardAt = 1.2;
+        // The voiceover says "start transcription" from 0.85 s to 2.1 s.
+        const double sayAt = 0.75, heardAt = 2.1;
         DrawDesktop(g);
-        var spoken = t > heardAt + 0.4 ? Words("Ideas for the launch post: lead with privacy, then speed.", (t - heardAt - 0.5) / 1.6) : string.Empty;
+        var spoken = t > heardAt + 0.4 ? Words("Ideas for the launch post: lead with privacy, then speed.", (t - heardAt - 0.4) / 0.9) : string.Empty;
         DrawEditor(g, t, "Launch notes", "Launch notes\n\n", flash: 0);
         if (t >= heardAt)
         {
             DrawOverlay(g, Listening, "Hands-free listening", "Say \"stop transcription\" or press Right Ctrl to finish", spoken, Ease((t - heardAt) / 0.25), null);
         }
 
-        DrawSpeechBubble(g, "\u201Cstart transcription\u201D", t, Ease(t / 0.3) * (t < heardAt + 0.6 ? 1 : 1 - Ease((t - heardAt - 0.6) / 0.3)));
+        DrawSpeechBubble(g, "\u201Cstart transcription\u201D", t, Ease((t - sayAt) / 0.3) * (t < heardAt + 0.6 ? 1 : 1 - Ease((t - heardAt - 0.6) / 0.3)));
         DrawCaption(g, "Or don't touch the keyboard at all.", "Say \u201Cstart transcription\u201D. The phrase is yours to change.", t, 0);
     }
 

@@ -11,8 +11,9 @@ namespace MurmurKey.Promo;
 /// <summary>
 /// Renders promo/out/murmurkey-promo.mp4. The dashboard and Settings frames are the real
 /// MurmurKey windows, drawn offscreen from sample data in an isolated folder; the desktop,
-/// editor, and overlay scenes are drawn here to match the app's overlay and palette.
-/// Usage: dotnet run --project promo [-- --stills] [-- --ffmpeg path\to\ffmpeg.exe]
+/// editor, and overlay scenes are drawn here to match the app's overlay and palette. The
+/// soundtrack is mixed from the voiceover and music in promo/audio (see <see cref="Soundtrack"/>).
+/// Usage: dotnet run --project promo [-- --stills | --soundtrack] [-- --ffmpeg path\to\ffmpeg.exe]
 /// </summary>
 internal static class Program
 {
@@ -25,11 +26,19 @@ internal static class Program
         Application.SetHighDpiMode(HighDpiMode.SystemAware);
         Application.EnableVisualStyles();
 
+        var ffmpegIndex = Array.IndexOf(args, "--ffmpeg");
+        var ffmpeg = ffmpegIndex >= 0 && ffmpegIndex + 1 < args.Length ? args[ffmpegIndex + 1] : "ffmpeg";
+        var audioDir = Path.Combine(repo, "promo", "audio");
+        if (args.Contains("--soundtrack"))
+        {
+            return MixSoundtrack(ffmpeg, Soundtrack.FfmpegArguments(audioDir), Path.Combine(outDir, "soundtrack.wav"));
+        }
+
         using var assets = PromoAssets.Create(repo, outDir);
         var video = new PromoVideo(assets);
 
         var stillsOnly = args.Contains("--stills");
-        var stillTimes = new[] { 2.5, 6.5, 9.0, 11.0, 14.5, 16.4, 17.6, 20.0, 23.5, 26.5, 29.0 };
+        var stillTimes = new[] { 2.5, 6.5, 9.2, 10.6, 12.8, 14.3, 16.4, 18.0, 19.6, 22.0, 24.5, 28.0 };
         foreach (var time in stillTimes)
         {
             using var still = video.Render(time);
@@ -39,17 +48,35 @@ internal static class Program
         Console.WriteLine($"Stills written to {outDir}");
         if (stillsOnly) return 0;
 
-        var ffmpegIndex = Array.IndexOf(args, "--ffmpeg");
-        var ffmpeg = ffmpegIndex >= 0 && ffmpegIndex + 1 < args.Length ? args[ffmpegIndex + 1] : "ffmpeg";
         var output = Path.Combine(outDir, "murmurkey-promo.mp4");
-        return Encode(video, ffmpeg, output);
+        return Encode(video, ffmpeg, Soundtrack.FfmpegArguments(audioDir), output);
     }
 
-    private static int Encode(PromoVideo video, string ffmpeg, string output)
+    /// <summary>Writes the soundtrack alone, for listening to the mix without rendering video.</summary>
+    private static int MixSoundtrack(string ffmpeg, string soundtrack, string output)
+    {
+        // Input 0 is a silent placeholder so the voice and music keep their input numbers.
+        var start = new ProcessStartInfo(ffmpeg,
+            $"-y -loglevel error -f lavfi -i anullsrc {soundtrack} -map [aout] -t {PromoVideo.Duration} \"{output}\"")
+        {
+            UseShellExecute = false,
+            RedirectStandardError = true,
+            CreateNoWindow = true
+        };
+        using var process = Process.Start(start) ?? throw new InvalidOperationException("Could not start ffmpeg.");
+        try { process.PriorityClass = ProcessPriorityClass.BelowNormal; } catch (InvalidOperationException) { }
+        Console.Error.Write(process.StandardError.ReadToEnd());
+        process.WaitForExit();
+        Console.WriteLine(process.ExitCode == 0 ? $"Soundtrack written to {output}" : $"ffmpeg exited with {process.ExitCode}");
+        return process.ExitCode;
+    }
+
+    private static int Encode(PromoVideo video, string ffmpeg, string soundtrack, string output)
     {
         var start = new ProcessStartInfo(ffmpeg,
             $"-y -loglevel error -f rawvideo -pix_fmt bgra -s {PromoVideo.Width}x{PromoVideo.Height} -r {PromoVideo.Fps} -i - " +
-            $"-c:v libx264 -preset slow -crf 18 -pix_fmt yuv420p -movflags +faststart \"{output}\"")
+            $"{soundtrack} -map 0:v -map [aout] -t {PromoVideo.Duration} " +
+            $"-c:v libx264 -preset slow -crf 18 -pix_fmt yuv420p -c:a aac -b:a 192k -movflags +faststart \"{output}\"")
         {
             RedirectStandardInput = true,
             UseShellExecute = false,
