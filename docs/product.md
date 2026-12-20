@@ -9,8 +9,8 @@ editing, transformation, reusable writing workflows, notes, and transcription.
 It does not aim to provide general Windows navigation or replace a full
 voice-control accessibility system.
 
-MurmurKey is a personal dictation utility with a public source repository. No
-LICENSE file has been added, so its reuse terms are not specified. The current
+MurmurKey is a personal dictation utility with a public source repository,
+released under the MIT License (see LICENSE). The current
 implementation has no commercial service, subscription, account, licensing
 server, or enterprise-management dependency.
 

@@ -85,6 +85,6 @@ dotnet test tests\WindowsPtt.Tests\WindowsPtt.Tests.csproj
 
 ## Project status
 
-There are currently no GitHub Release downloads. Build from source using the instructions above. No LICENSE file has been added, so the project’s reuse terms are not specified.
+There are currently no GitHub Release downloads. Build from source using the instructions above. MurmurKey is released under the [MIT License](LICENSE).
 
 See the [documentation index](docs/README.md) for product and engineering notes. The promo renderer and its inputs are documented in [promo/README.md](promo/README.md).
