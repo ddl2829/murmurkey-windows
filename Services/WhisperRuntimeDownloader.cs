@@ -11,6 +11,7 @@ public sealed class WhisperRuntimeDownloader
     private readonly HttpClient _httpClient;
     private readonly Func<string> _getInstallDirectory;
     private readonly Func<string> _getDownloadUrl;
+    private readonly Func<string> _getSharedDirectory;
 
     public WhisperRuntimeDownloader(AppLogger logger)
         : this(logger, HttpClient, WhisperRuntimeCatalog.GetInstallDirectory, WhisperRuntimeCatalog.GetDownloadUrl)
@@ -21,12 +22,14 @@ public sealed class WhisperRuntimeDownloader
         AppLogger logger,
         HttpClient httpClient,
         Func<string> getInstallDirectory,
-        Func<string> getDownloadUrl)
+        Func<string> getDownloadUrl,
+        Func<string>? getSharedDirectory = null)
     {
         _logger = logger;
         _httpClient = httpClient;
         _getInstallDirectory = getInstallDirectory;
         _getDownloadUrl = getDownloadUrl;
+        _getSharedDirectory = getSharedDirectory ?? SharedWhisperCache.ClaudeDiveRuntimeDirectory;
     }
 
     public async Task<WhisperRuntimeResult> EnsureRuntimeExistsAsync(AppSettings settings, CancellationToken cancellationToken)
@@ -44,6 +47,15 @@ public sealed class WhisperRuntimeDownloader
         }
 
         var installDirectory = _getInstallDirectory();
+        var shared = _getSharedDirectory();
+        if (Path.GetFullPath(executablePath).StartsWith(Path.GetFullPath(installDirectory), StringComparison.OrdinalIgnoreCase)
+            && SharedWhisperCache.TryShareDirectory(shared, installDirectory, _logger)
+            && File.Exists(executablePath))
+        {
+            _logger.Info($"Reused ClaudeDive's whisper.cpp runtime from '{shared}'.");
+            return new WhisperRuntimeResult(executablePath, Downloaded: false);
+        }
+
         var downloadUrl = _getDownloadUrl();
         var zipPath = Path.Combine(Path.GetTempPath(), $"windows-ptt-whisper-{WhisperRuntimeCatalog.ReleaseVersion}-{Guid.NewGuid():N}.zip");
         var extractDirectory = installDirectory + ".extracting";

@@ -43,7 +43,7 @@ dotnet run
 
 You can also double-click [Start MurmurKey.cmd](<Start MurmurKey.cmd>) from the checkout.
 
-The dashboard opens on launch. With default settings, MurmurKey downloads the `whisper.cpp` runtime from GitHub and the `small` Whisper model from Hugging Face if they are missing. Wait for the ready status before your first dictation. Setup time and transcription speed depend on your connection, selected model, and hardware.
+The dashboard opens on launch. With default settings, MurmurKey downloads the `whisper.cpp` runtime from GitHub and the `small` Whisper model from Hugging Face if they are missing. If [ClaudeDive](../claudedive) already has them, MurmurKey hard-links its copies instead (no second download and no extra disk space; each app keeps working if the other is removed). Wait for the ready status before your first dictation. Setup time and transcription speed depend on your connection, selected model, and hardware.
 
 ### From thought to text
 

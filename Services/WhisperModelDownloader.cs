@@ -8,16 +8,18 @@ public sealed class WhisperModelDownloader
     private static readonly HttpClient HttpClient = new();
     private readonly AppLogger _logger;
     private readonly HttpClient _httpClient;
+    private readonly Func<string, string> _getSharedModelPath;
 
     public WhisperModelDownloader(AppLogger logger)
         : this(logger, HttpClient)
     {
     }
 
-    internal WhisperModelDownloader(AppLogger logger, HttpClient httpClient)
+    internal WhisperModelDownloader(AppLogger logger, HttpClient httpClient, Func<string, string>? getSharedModelPath = null)
     {
         _logger = logger;
         _httpClient = httpClient;
+        _getSharedModelPath = getSharedModelPath ?? SharedWhisperCache.ClaudeDiveModelPath;
     }
 
     public async Task<ModelAvailabilityResult> EnsureModelExistsAsync(AppSettings settings, CancellationToken cancellationToken)
@@ -33,6 +35,13 @@ public sealed class WhisperModelDownloader
         if (File.Exists(modelPath))
         {
             _logger.Info($"Model already present at '{modelPath}'.");
+            return new ModelAvailabilityResult(selectedModel, modelPath, Downloaded: false);
+        }
+
+        var shared = _getSharedModelPath(selectedModel);
+        if (SharedWhisperCache.TryShareFile(shared, modelPath, _logger))
+        {
+            _logger.Info($"Reused ClaudeDive's Whisper model '{shared}' for '{modelPath}'.");
             return new ModelAvailabilityResult(selectedModel, modelPath, Downloaded: false);
         }
 
