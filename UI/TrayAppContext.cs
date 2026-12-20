@@ -38,6 +38,8 @@ public sealed class TrayAppContext : ApplicationContext
     private string _dashboardStatus = "Starting speech engine...";
     private readonly WindowScreenshotService _screenshots;
     private readonly System.Windows.Forms.Timer _maxRecordingTimer = new() { Interval = (int)MaxRecordingDuration.TotalMilliseconds };
+    // After the wake microphone fails, try to reopen it quietly until it works or wake is turned off.
+    private readonly System.Windows.Forms.Timer _wakeRetryTimer = new() { Interval = 5000 };
     private readonly EventWaitHandle _exitSignal;
     private readonly RegisteredWaitHandle _exitSignalRegistration;
     private TranscriptionOverlay? _overlay;
@@ -73,6 +75,21 @@ public sealed class TrayAppContext : ApplicationContext
         _dictionary = new TranscriptDictionary(_settings.Dictionary);
         _uiContext = SynchronizationContext.Current ?? new WindowsFormsSynchronizationContext();
         _screenshots = new WindowScreenshotService(Path.Combine(_settingsStore.DirectoryPath, "Screenshots"));
+        _wakeRetryTimer.Tick += (_, _) =>
+        {
+            if (!_settings.WakePhrase || _shutdownStarted || _wakeListener is not null)
+            {
+                _wakeRetryTimer.Stop();
+                return;
+            }
+
+            UpdateWakeListener(quiet: true);
+            if (_wakeListener is not null)
+            {
+                _wakeRetryTimer.Stop();
+                DashboardStatus($"Ready. Hold {GetCurrentHotkey().ToDisplayString()} to dictate.", AppActivity.Ready);
+            }
+        };
         _maxRecordingTimer.Tick += (_, _) =>
         {
             _maxRecordingTimer.Stop();
@@ -143,6 +160,7 @@ public sealed class TrayAppContext : ApplicationContext
             _exitSignal.Dispose();
             _keyboardHook.Dispose();
             _maxRecordingTimer.Dispose();
+            _wakeRetryTimer.Dispose();
             _overlay?.Dispose();
             CancelPendingRecordingStart();
             _notifyIcon.Visible = false;
@@ -379,6 +397,8 @@ public sealed class TrayAppContext : ApplicationContext
         {
             _logger.Info("Hotkey released before recording delay elapsed. Treating it as a tap.");
             CancelPendingRecordingStart();
+            // The pending start may have kept the wake listener from restarting after a dictation.
+            UpdateWakeListener();
             return;
         }
 
@@ -501,7 +521,7 @@ public sealed class TrayAppContext : ApplicationContext
     /// Runs the wake phrase listener only while it is enabled, the model is ready, and MurmurKey is
     /// idle: not recording and not transcribing a clip.
     /// </summary>
-    private void UpdateWakeListener()
+    private void UpdateWakeListener(bool quiet = false)
     {
         var shouldListen = _settings.WakePhrase && _modelReady && !_shutdownStarted && !_disposed
             && _dictation is null && _pendingRecordingStart is null && _finalizing == 0 && !_transcriptionGate.IsBusy;
@@ -516,6 +536,7 @@ public sealed class TrayAppContext : ApplicationContext
             return;
         }
 
+        WakeWordListener? created = null;
         try
         {
             var deviceNumber = MicrophoneCatalog.Resolve(MicrophoneCatalog.GetNames(), _settings.MicrophoneName, out _);
@@ -523,7 +544,7 @@ public sealed class TrayAppContext : ApplicationContext
             var settings = _settings.Clone();
             settings.Vocabulary = new();
             settings.Dictionary = new();
-            var listener = new WakeWordListener(deviceNumber, new WakePhrase(settings.WakeStartPhrase), (path, token) => _transcriber.TranscribeAsync(settings, path, token, verbose: false), _logger);
+            var listener = created = new WakeWordListener(deviceNumber, new WakePhrase(settings.WakeStartPhrase), (path, token) => _transcriber.TranscribeAsync(settings, path, token, verbose: false), _logger);
             listener.Detected += after => UpdateTray(() => OnWakePhrase(listener, after));
             listener.Failed += error => UpdateTray(() => OnWakeListenerFailed(listener, error));
             listener.Start();
@@ -532,6 +553,9 @@ public sealed class TrayAppContext : ApplicationContext
         }
         catch (Exception ex)
         {
+            // Release the device handle; each failed retry would otherwise leak one.
+            created?.Dispose();
+            if (quiet) return; // A retry while the microphone is still missing.
             _logger.Error("Could not start listening for the wake phrase.", ex);
             ShowStatus($"Could not listen for \"{_settings.WakeStartPhrase}\". Check the microphone.", balloon: true, activity: AppActivity.Attention);
         }
@@ -543,7 +567,8 @@ public sealed class TrayAppContext : ApplicationContext
         _logger.Error("Wake phrase microphone stopped on its own.", error ?? new IOException("Capture stopped."));
         // Dropping the dead listener lets the next idle check open the microphone again.
         StopWakeListener();
-        ShowStatus($"Stopped listening for \"{_settings.WakeStartPhrase}\". Check the microphone.", balloon: true, activity: AppActivity.Attention);
+        ShowStatus($"Stopped listening for \"{_settings.WakeStartPhrase}\". Check the microphone; MurmurKey will keep trying.", balloon: true, activity: AppActivity.Attention);
+        _wakeRetryTimer.Start();
     }
 
     private void StopWakeListener()

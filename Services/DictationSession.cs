@@ -51,7 +51,7 @@ public sealed class DictationSession : IDisposable
             _stopPhrase = stopPhrase ?? new WakePhrase(WakePhrase.DefaultStop);
             // Words said right after the phrase start the text, so they start a sentence. The final
             // pass composes the raw words (dictionary once); the preview shows them polished.
-            _wakePrefix = Capitalize(wakePrefix.Trim());
+            _wakePrefix = wakePrefix.Trim();
             _earlierPreview = Capitalize(Polish(wakePrefix));
         }
     }
@@ -150,10 +150,11 @@ public sealed class DictationSession : IDisposable
             start = end;
         }
 
-        // Words said right after the wake phrase join the first segment, so "scratch that" can reach them.
-        segments[0] = JoinPreview(_wakePrefix, segments[0]);
+        // Words said right after the wake phrase join the first segment, so "scratch that" can reach
+        // them. On their own line, so a prefix that is only "(music)" is still filtered as a marker.
+        segments[0] = string.Join('\n', new[] { _wakePrefix, segments[0] }.Where(part => part.Length > 0));
         var text = TranscriptComposer.Compose(segments, screenshots.Select(screenshot => screenshot.Path).ToList(), _dictionary, _settings.SpokenCommands);
-        return _stopPhrase is null ? text : _stopPhrase.TrimFrom(text);
+        return _stopPhrase is null ? text : Capitalize(_stopPhrase.TrimFrom(text));
     }
 
     /// <summary>
