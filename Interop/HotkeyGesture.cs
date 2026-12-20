@@ -53,7 +53,7 @@ public sealed class HotkeyGesture
             }
         }
 
-        if (key is null || key == Keys.ControlKey || key == Keys.ShiftKey || key == Keys.Menu)
+        if (key is null || key.Value is Keys.None or Keys.ControlKey or Keys.ShiftKey or Keys.Menu)
         {
             throw new InvalidOperationException("Hotkey must include a non-modifier key.");
         }

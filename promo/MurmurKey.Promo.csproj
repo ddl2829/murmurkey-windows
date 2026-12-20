@@ -1,5 +1,5 @@
 <Project Sdk="Microsoft.NET.Sdk">
-  <!-- Renders the ~30 s promo video: real MurmurKey windows drawn offscreen from sample data,
+  <!-- Renders the 30 s or 60 s promo video: real MurmurKey windows drawn offscreen from sample data,
        plus motion graphics, piped to ffmpeg. See promo/README.md. -->
   <PropertyGroup>
     <OutputType>Exe</OutputType>

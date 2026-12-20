@@ -20,7 +20,8 @@ public sealed class HotkeyGestureTests
     [InlineData("")]
     [InlineData("Control")]
     [InlineData("Control+Shift")]
-    public void ModifierOnlyOrEmptyHotkeysAreRejected(string stored)
+    [InlineData("None")]
+    public void HotkeysWithoutAUsablePrimaryKeyAreRejected(string stored)
     {
         Assert.Throws<InvalidOperationException>(() => HotkeyGesture.Parse(stored));
     }

@@ -33,6 +33,8 @@ public sealed class SettingsStore
     public AppSettings Load()
     {
         Directory.CreateDirectory(DirectoryPath);
+        LoadError = null;
+        PreservedCorruptFilePath = null;
 
         if (!File.Exists(FilePath))
         {
@@ -41,8 +43,6 @@ public sealed class SettingsStore
             return defaults;
         }
 
-        LoadError = null;
-        PreservedCorruptFilePath = null;
         try
         {
             var json = File.ReadAllText(FilePath);

@@ -104,7 +104,6 @@ internal sealed class DictionaryEditor : TableLayoutPanel
         }
 
         _heard.TextChanged += (_, _) => UpdateAddButton();
-        UpdateAddButton();
         UpdateEmptyState();
 
         // Enter in the fields adds the rule instead of saving the whole dialog.
