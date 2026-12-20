@@ -4,7 +4,7 @@ This page describes the current implementation. Product requirements and securit
 
 ## Current data handling
 
-- **Recognition and downloads:** Whisper transcription runs on the local PC. The resident whisper-server listens on loopback while MurmurKey is running; when it is disabled or unavailable, MurmurKey uses whisper-cli. Missing runtime files are downloaded from GitHub and missing models from Hugging Face when automatic download is enabled.
+- **Recognition and downloads:** Whisper transcription runs on the local PC. The resident whisper-server listens on loopback while MurmurKey is running; when it is disabled or unavailable, MurmurKey uses whisper-cli. A missing runtime is downloaded from GitHub. A missing model is downloaded from Hugging Face when automatic model download is on (the default). If ClaudeDive already has the same files, they are hard-linked instead of downloaded.
 - **Microphone audio:** Audio is captured in memory and written to temporary WAV files for transcription. MurmurKey deletes these during normal completion and cleanup; a process or system crash can leave temporary files behind. Audio is not retained as dictation history.
 - **Wake phrase:** This is off by default. When enabled, the microphone stays open while MurmurKey is idle. Speech bursts are transcribed locally to check for the phrase. Their temporary audio is deleted, and the text is not logged; diagnostic logs record only duration, word count, result, and timing.
 - **History:** Up to 500 accepted dictations are stored in plain-text history.json under %LocalAppData%\MurmurKey. Records contain transcript text, timestamp, elapsed time, and paste status. There is no automatic expiration. Clear history removes these records but not logs or screenshots.

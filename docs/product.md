@@ -1,98 +1,19 @@
 # Product Direction
 
-## Product statement
+MurmurKey is a Windows tray utility for local dictation: hold a shortcut, speak, and the text lands where you were typing. It is a personal tool with a public source repository, released under the [MIT License](../LICENSE). It has no account, subscription, hosted service, or telemetry.
 
-MurmurKey is a Windows-native dictation and voice-writing system for turning
-speech into useful text wherever a user can type. Its present implementation is
-a local push-to-talk tray utility. The broader product includes dictation,
-editing, transformation, reusable writing workflows, notes, and transcription.
-It does not aim to provide general Windows navigation or replace a full
-voice-control accessibility system.
+## Principles
 
-MurmurKey is a personal dictation utility with a public source repository,
-released under the MIT License (see LICENSE). The current
-implementation has no commercial service, subscription, account, licensing
-server, or enterprise-management dependency.
+1. **Recognition is local.** Audio is transcribed on the user's PC. The network is used only to download a missing runtime or model.
+2. **The user's words are not lost to a failed paste.** Every accepted transcript is saved to history whether or not the paste succeeds, so it can be copied from the dashboard.
+3. **Audio is temporary.** Recordings exist only while they are being transcribed and are never kept as history.
+4. **Text shaping is deterministic.** Filtering, dictionary corrections, and spoken commands give the same output for the same transcript and settings. MurmurKey does not summarize, rewrite, or change tone with a generative model.
+5. **Privacy behavior is documented.** What is stored, logged, and downloaded is described in [privacy-security.md](privacy-security.md).
+6. **Defaults work; experts can tune.** The default shortcut, model, and engine settings need no configuration. Engine paths, arguments, and threads live on the Advanced tab.
 
-## Product principles
+## Non-goals
 
-These principles guide product decisions:
-
-1. **Local and offline is a product invariant.** Dictation, recognition,
-   transformation, storage, diagnostics, and normal use happen on the user's
-   device without a network service or account.
-2. **The user's words are durable.** A failed paste, interrupted process, or
-   shutdown must not silently destroy recoverable dictation.
-3. **Privacy behavior is legible.** Users can tell what is recorded, processed,
-   stored, logged, transmitted, and deleted.
-4. **Voice input is reversible.** Cancel, undo, retry, recopy, and correction
-   paths are first-class.
-5. **Transcripts are recoverable; audio is ephemeral.** Local transcript
-   history is enabled by default. Audio exists only while required to process or
-   recover an active dictation and is never retained as history.
-6. **Feedback is immediate but unobtrusive.** Recording, processing, success,
-   failure, and download states are distinguishable through accessible visual
-   and optional audio feedback.
-7. **Power does not require mystery.** Automatic formatting, replacements, and
-   commands expose their inputs and effects.
-8. **Text shaping is deterministic.** MurmurKey does not summarize, rewrite,
-   restructure, or change tone with a generative model. Given the same
-   transcript, settings, dictionary, replacements, and commands, shaping
-   produces the same result.
-9. **Windows integration is reliable.** Text insertion, focus preservation,
-   startup, updates, microphone changes, sleep/resume, and multiple displays are
-   treated as core product behavior.
-10. **The utility stays usable without proprietary services.** Source, build
-    instructions, configuration formats, and releases should remain usable
-    without a hosted account or service.
-
-## Candidate audiences
-
-The product owner needs to decide which groups are primary, but the requirements
-should remain capable of serving all selected groups:
-
-- People who write messages, documents, notes, and prompts throughout the day.
-- Developers dictating prose, code comments, commands, and technical language.
-- Writers and knowledge workers producing long-form text.
-- Users with repetitive strain injury, limited mobility, dyslexia, or other
-  accessibility needs.
-- Professionals with specialized vocabulary or privacy requirements.
-- Multilingual users and people who translate while dictating.
-- Users who need offline operation or low-connectivity reliability.
-
-## Jobs to be done
-
-- Insert a short, accurate utterance into the focused control.
-- Dictate long-form content without holding a key continuously.
-- Correct, undo, retry, or recover a dictation without re-speaking it.
-- Apply punctuation, paragraphs, capitalization, and formatting intentionally.
-- Use names, jargon, abbreviations, and preferred spellings consistently.
-- Expand a spoken phrase into reusable text or an action.
-- Transform selected or dictated text by voice.
-- Transcribe an existing audio/video file or a live meeting.
-- Work in multiple languages and optionally translate.
-- Understand performance, storage, privacy, and model tradeoffs.
-- Operate the computer by voice when keyboard or mouse use is difficult.
-
-## Success measures to define
-
-Avoid a single “accuracy” number. Establish representative datasets and measure:
-
-- Word error rate, proper-noun accuracy, punctuation, formatting, and semantic
-  preservation by language, microphone, noise level, and domain.
-- Time from hotkey press to recording feedback.
-- Time from release to visible text, including percentiles and model/hardware.
-- Paste success rate by target application and control type.
-- Recovery rate after transcription, insertion, download, and device failures.
-- Crash-free sessions, orphan process count, and temporary-file cleanup.
-- CPU, memory, disk, battery, model size, and download bandwidth.
-- Accessibility task completion with keyboard-only, screen reader, high
-  contrast, reduced motion, and voice-only use.
-- User correction rate and repeated vocabulary errors.
-
-## Decisions needed from the product owner
-
-1. Which Windows versions, CPU architectures, and minimum hardware are support
-   targets?
-2. Which languages and professional domains require first-class quality
-   guarantees?
+- General Windows voice control: app switching, clicking, scrolling, or window management.
+- Generative rewriting of dictated text.
+- Using application identity or on-screen text to shape transcripts. A hands-free Right Alt screenshot is saved only so its path can be inserted; it is never fed to recognition.
+- Retaining audio as history.
