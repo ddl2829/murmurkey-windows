@@ -1,5 +1,7 @@
 # Experience and State Model
 
+This document describes target behavior and current gaps; its journey and state requirements are not claims that every state is implemented.
+
 ## Core dictation journey
 
 1. User focuses a target text control.
@@ -14,9 +16,9 @@
 9. The transcript is added to local history and remains undoable/recoverable
    according to the selected transcript-retention policy. Audio is deleted.
 
-## Required observable states
+## Target observable states
 
-| State | Required user information and actions |
+| State | Target user information and actions |
 | --- | --- |
 | Ready | Active shortcut/profile, microphone availability, model readiness |
 | Preparing assets | Asset name, size, progress, disk destination, cancel/retry |
@@ -53,7 +55,7 @@
 - Transcripts, including accepted text, are written to plaintext diagnostic
   logs.
 - The dashboard retains the latest 500 accepted transcripts, including failed paste attempts, with search and copy actions. This is not crash recovery for in-flight work.
-- All recognized lines are flattened into one line.
+- Recognized line breaks are flattened by default; optional spoken commands can insert a new line or paragraph.
 
 Each behavior may be intentional, configurable, or replaced, but it should not
 remain an undocumented accident.

@@ -1,10 +1,6 @@
-# Code Audit: Open Findings
+# Historical Code Audit Snapshot
 
-Audit of the working tree on 2026-11-28 through five lenses: correctness and
-concurrency, security and privacy, Win32 interop, user experience and
-documentation accuracy, and tests/build/maintainability. Clear-cut defects were
-fixed in the same pass (see "Fixed" below). The items here need a product
-decision or larger work; each names the code that owns it.
+This snapshot records the working tree reviewed on 2026-11-28. It is not a current issue list or release certification: code and documentation have changed since then. Verify each finding against the current source before treating it as open. The "Fixed in this audit" section describes fixes made during that historical review.
 
 ## Needs a decision
 

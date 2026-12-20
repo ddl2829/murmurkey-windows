@@ -1,8 +1,7 @@
 # Capability Requirements
 
-This is a comprehensive inventory, not a prioritized release list. Each
-capability needs an owner decision, design, acceptance criteria, and tests before
-implementation is considered complete.
+This is a capability inventory, not a release plan. Status describes current
+code; the requirement outline may include work that is not implemented.
 
 ## 1. Capture and activation
 
@@ -92,7 +91,7 @@ implementation is considered complete.
 | --- | --- | --- |
 | Tray application | Implemented | Open dashboard (menu or double-click), settings, config file, logs folder, and exit actions. |
 | First-run onboarding | Planned | Microphone permission/test, model choice/size, shortcut practice, privacy summary, and successful trial dictation. |
-| Recording overlay | Planned | Optional movable/minimal UI with state, waveform, cancel, elapsed time, and accessible text. |
+| Recording overlay | Partial | A small status overlay and optional live transcript preview are implemented. It has no waveform, cancel action, or elapsed-time display. |
 | Download manager | Planned | Progress, pause/cancel/retry, disk requirements, checksums, and actionable errors. |
 | Start at login | Planned | User-controlled, observable, and resilient startup registration. |
 | Notifications/sounds | Partial | Start cue and balloons exist; independent sound/visual controls and completion/cancel cues are absent. |

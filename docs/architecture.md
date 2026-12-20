@@ -2,9 +2,9 @@
 
 ## Current implementation
 
-MurmurKey is a .NET 8 Windows Forms tray application targeting `win-x64`.
+MurmurKey is a .NET 8 Windows Forms tray application. Release publishing targets a self-contained `win-x64` executable.
 
-```text
+~~~text
 Global keyboard hook (hold, double-press, Right Alt)
         |
         v
@@ -12,16 +12,18 @@ TrayAppContext --> DictationSession --> RecordingSession (NAudio, in memory)
         |               |      |              |
         |               |      +-- screenshot split points (WindowScreenshotService)
         |               |                     |
-        |               +-- live preview ---> whisper on audio since last pause --> TranscriptionOverlay
+        |               +-- live preview ---> local whisper-server --> TranscriptionOverlay
         |                                     |
-        +--> runtime/model download --> whisper-cli per segment (temporary WAVs)
+        +--> runtime/model download --> temp WAV --> whisper-server
+                                               |
+                                               +--> whisper-cli fallback
                                                |
                                                v
                        TranscriptComposer: filter + TranscriptDictionary + screenshot paths
                                                |
                                                v
                                  clipboard + simulated Ctrl+V
-```
+~~~
 
 Current durable locations:
 
@@ -45,7 +47,7 @@ Install and restart: the `InstallAndRestartAfterPublish` MSBuild target runs `sc
 
 Current strengths:
 
-- Local recognition with no account or server dependency.
+- Local recognition with no account or remote service dependency.
 - Application-lifetime cancellation is threaded through downloads,
   transcription, delayed activation, insertion, and shutdown.
 - Cancelled transcription terminates the process tree.
@@ -81,7 +83,7 @@ Introduce each boundary with the first end-to-end workflow that needs it.
 
 ## Data model outline
 
-If history or recovery is selected, define records such as:
+Current history records store transcript text, creation time, elapsed seconds, and paste status. If recovery or richer history is added, define records such as:
 
 - `DictationSession`: identifier, timestamps, state, activation/profile,
   microphone, language, and engine/model; no source-app or text-field context.
@@ -105,7 +107,7 @@ Never promote temporary audio into durable history.
 
 ## Technical decisions requiring records
 
-- Storage engine and schema for unencrypted history under the current user's
+- History schema versioning, retention, and migration under the current user's
   LocalAppData.
 - Local recognition engine interface and hardware-acceleration strategy.
 - UI Automation/direct insertion versus clipboard fallback ordering.

@@ -4,13 +4,8 @@ namespace WindowsPtt.Tests;
 
 public sealed class ApplicationLifetimeTests
 {
-    [Theory]
-    [InlineData("runtime download")]
-    [InlineData("model download")]
-    [InlineData("recording delay")]
-    [InlineData("transcription")]
-    [InlineData("clipboard paste")]
-    public async Task ShutdownCancelsAndWaitsForEveryTrackedStage(string stage)
+    [Fact]
+    public async Task ShutdownCancelsAndWaitsForTrackedWork()
     {
         using var lifetime = new ApplicationLifetime();
         var disposed = 0;
@@ -23,7 +18,7 @@ public sealed class ApplicationLifetimeTests
         await lifetime.CancelAndWaitAsync().WaitAsync(TimeSpan.FromSeconds(5));
 
         await Assert.ThrowsAnyAsync<OperationCanceledException>(() => task);
-        Assert.True(disposed == 1, $"{stage} resources were disposed {disposed} times.");
+        Assert.Equal(1, disposed);
 
         async Task RunStageAsync()
         {

@@ -1,126 +1,37 @@
 # Privacy and Security
 
-## Current data behavior
+This page describes the current implementation. Product requirements and security goals are not guarantees that a capability has shipped.
 
-Verified against the current code:
+## Current data handling
 
-- Microphone audio is written to a WAV file in the Windows temporary directory.
-- Audio is passed to a local `whisper-cli` process and deleted after processing.
-- Whisper models and the runtime are downloaded from public HTTPS endpoints.
-- Settings are plaintext JSON in `%LocalAppData%\MurmurKey`.
-- Daily plaintext logs are retained indefinitely unless the user removes them.
-- Logs include paths, settings/model metadata, raw transcripts, filtered
-  transcripts, and exception details.
-- Accepted text replaces the Windows clipboard and is pasted into the currently
-  focused application. The clipboard data carries `CanIncludeInClipboardHistory`
-  and `CanUploadToCloudClipboard` set to 0, so Windows clipboard history and
-  cloud clipboard sync skip it. The dashboard's manual copy action does not set
-  these formats.
-- The latest 500 accepted transcripts are retained in plaintext `history.json` under `%LocalAppData%\MurmurKey`, with timestamps, elapsed time, and paste status. Clear history removes these records but does not remove diagnostic logs.
-- With the opt-in wake phrase, the microphone stays open while idle; each burst of speech is held in memory, written to a temporary WAV, transcribed locally to look for the start phrase, and deleted. Its text is not logged or saved; each check logs only its length, word count, and result.
-- There is no account, telemetry, cloud transcription, or deliberate audio history in the current implementation.
+- **Recognition and downloads:** Whisper transcription runs on the local PC. The resident whisper-server listens on loopback while MurmurKey is running; when it is disabled or unavailable, MurmurKey uses whisper-cli. Missing runtime files are downloaded from GitHub and missing models from Hugging Face when automatic download is enabled.
+- **Microphone audio:** Audio is captured in memory and written to temporary WAV files for transcription. MurmurKey deletes these during normal completion and cleanup; a process or system crash can leave temporary files behind. Audio is not retained as dictation history.
+- **Wake phrase:** This is off by default. When enabled, the microphone stays open while MurmurKey is idle. Speech bursts are transcribed locally to check for the phrase. Their temporary audio is deleted, and the text is not logged; diagnostic logs record only duration, word count, result, and timing.
+- **History:** Up to 500 accepted dictations are stored in plain-text history.json under %LocalAppData%\MurmurKey. Records contain transcript text, timestamp, elapsed time, and paste status. There is no automatic expiration. Clear history removes these records but not logs or screenshots.
+- **Logs:** Plain-text daily logs are retained indefinitely unless the user deletes them. Logs can contain raw and filtered transcripts, paths, settings and model details, and exception information.
+- **Screenshots:** Pressing Right Alt during hands-free dictation saves the focused window to a PNG under %LocalAppData%\MurmurKey\Screenshots. The image is not used for recognition. MurmurKey inserts its path into the transcript; the image is not automatically deleted.
+- **Settings:** Plain-text JSON in %LocalAppData%\MurmurKey\settings.json includes paths, shortcut, microphone, model choices, dictionary corrections, and vocabulary hints.
+- **Clipboard:** Pasting replaces the current clipboard and sends Ctrl+V followed by a space. MurmurKey does not restore the previous clipboard. The paste data asks Windows not to include it in clipboard history or cloud clipboard sync. The dashboard’s manual copy action does not set those formats.
 
-## Local/offline product invariant
+There is no account, cloud transcription, or telemetry in the current implementation. Network access is used to download missing recognition assets.
 
-MurmurKey must remain fully functional without an account, cloud inference, or
-network connectivity. Audio, transcripts, transformations, vocabulary, history,
-diagnostics, and analytics remain on the user's device.
+## Storage locations
 
-Network access may be used only for an explicit user-initiated acquisition
-workflow such as downloading an application update, recognition runtime, or
-model. Every downloadable artifact also needs a documented offline installation
-path so an air-gapped machine can be provisioned from verified files. Product
-features must not quietly introduce remote inference, remote telemetry, cloud
-sync, hosted account requirements, or third-party API keys.
+| Data | Location |
+| --- | --- |
+| Settings | %LocalAppData%\MurmurKey\settings.json |
+| Transcript history | %LocalAppData%\MurmurKey\history.json |
+| Diagnostic logs | %LocalAppData%\MurmurKey\Logs |
+| Whisper models | %LocalAppData%\MurmurKey\Models |
+| Whisper runtime | %LocalAppData%\MurmurKey\Runtime\whisper.cpp |
+| Hands-free screenshots | %LocalAppData%\MurmurKey\Screenshots |
+| Temporary audio | Windows temporary directory |
 
-The open-source personal-utility model also excludes license checks,
-subscriptions, account identity, organization administration, and
-enterprise-policy reporting. Optional update checks must be explicit,
-disableable, and replaceable by fully offline manual installation.
+## Security considerations
 
-## Transcript and audio storage decision
+- The local whisper-server has no authentication. Other programs running on the same PC may be able to send it audio while MurmurKey is running.
+- The downloaded runtime and models are fetched over HTTPS, but the current downloaders do not verify pinned cryptographic hashes or signatures.
+- Clipboard insertion targets the window that is focused when the paste happens. A completed paste operation does not prove that the target accepted or displayed the text.
+- History, logs, settings, and screenshots are not encrypted by MurmurKey. Their confidentiality depends on access to the Windows user profile.
 
-Current history uses a 500-result cap, search, copy, and confirmed clear-all. The duration-based retention and other controls below are product requirements, not shipped behavior.
-
-Local transcript history is enabled by default. Users must be able to search,
-export, selectively delete, clear, and configure retention for that history.
-The default retention period is 30 days from successful transcription
-completion. Expiration uses UTC timestamps and cleanup runs at startup and at
-least daily. Deletion must include derived search indexes and other product-owned
-copies.
-
-Transcript history is intentionally stored unencrypted under the current
-Windows user's LocalAppData. Its confidentiality depends on Windows account and
-filesystem access controls. MurmurKey must disclose that other processes running
-as the user, administrators, profile backups, forensic tools, or anyone with
-access to the profile files may read it. The application must not label this
-storage “secure” or “encrypted.”
-
-Retention settings should include immediate/no-history storage, common bounded
-durations, indefinite retention, and a custom duration. Changing to a shorter
-duration must clearly preview and then delete newly expired records.
-
-Audio is never retained as history. A temporary audio file may exist only while
-recording, transcribing, or recovering an interrupted/failed transcription. It
-must be deleted immediately after successful transcription or explicit discard,
-and crash recovery must reconcile and delete abandoned files after their
-recovery window.
-
-## Immediate documentation/implementation concern
-
-Raw transcript logging conflicts with a strong privacy posture. Before broader
-distribution, choose and document one of:
-
-- never log transcript content;
-- log content only behind an explicit temporary diagnostic mode;
-- redact by default with a user-reviewed support export; or
-- another policy with a clear threat model and retention limit.
-
-Paths and exception text can also contain sensitive names or document
-information and need a redaction policy.
-
-## Data-control requirements
-
-For each category—audio, raw transcript, shaped transcript, correction,
-vocabulary, snippets, history, metrics, and crash data—document:
-
-1. purpose;
-2. local or remote processing;
-3. storage location and encryption;
-4. default and configurable retention;
-5. training/analytics use;
-6. export and deletion;
-7. third parties and regions;
-
-“Privacy mode,” “cloud sync,” and “training consent” are separate choices and
-must not be conflated.
-
-## Threats and controls
-
-- **Binary/model supply chain:** signed release manifests, cryptographic hashes,
-  pinned origins, license records, atomic promotion, and rollback.
-- **Archive traversal:** validate extracted paths remain below the staging
-  directory.
-- **Clipboard exposure:** minimize residence time, restore prior formats when
-  safe, and avoid clipboard for sensitive/direct-insertion-capable targets.
-- **Wrong-target insertion:** capture target identity, detect focus changes,
-  block password/secure controls, and require confirmation when uncertain.
-  Keep target identity transient and do not pass it to recognition/shaping or
-  write it to history/logs.
-- **Privilege boundaries:** do not inject into elevated processes silently;
-  never solve this by broadly elevating MurmurKey.
-- **Writing command execution:** separate bounded editing/formatting commands
-  from dictated content, preview destructive text effects, and preserve undo.
-- **Secrets:** use Windows credential protection for API keys/tokens; never put
-  them in settings, logs, snippets exports, or command lines.
-- **Local history:** restrict files to the current user where Windows supports
-  it, avoid permissive ACLs, disclose plaintext storage, and make deletion
-  verifiable.
-- **Plugins/scripts:** capability permissions, provenance, isolation, update
-  trust, and revocation.
-- **Diagnostics:** structured redaction, user preview, bounded retention, and
-  opt-in transmission.
-
-## Security and privacy decisions needed
-
-- Which aggregate statistics may be computed and retained locally?
+Before distributing binaries, review artifact integrity checks, transcript logging and retention, and the local server’s access boundary.
