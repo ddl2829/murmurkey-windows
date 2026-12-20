@@ -9,11 +9,11 @@ using WindowsPtt.UI;
 namespace MurmurKey.Promo;
 
 /// <summary>
-/// Renders promo/out/murmurkey-promo.mp4. The dashboard and Settings frames are the real
+/// Renders promo/out/murmurkey-promo.mp4 (30 s) or, with --sixty, murmurkey-promo-60.mp4. The dashboard and Settings frames are the real
 /// MurmurKey windows, drawn offscreen from sample data in an isolated folder; the desktop,
 /// editor, and overlay scenes are drawn here to match the app's overlay and palette. The
 /// soundtrack is mixed from the voiceover and music in promo/audio (see <see cref="Soundtrack"/>).
-/// Usage: dotnet run --project promo [-- --stills | --soundtrack] [-- --ffmpeg path\to\ffmpeg.exe]
+/// Usage: dotnet run --project promo [-- [--sixty] [--stills | --soundtrack] [--ffmpeg path\to\ffmpeg.exe]]
 /// </summary>
 internal static class Program
 {
@@ -29,35 +29,43 @@ internal static class Program
         var ffmpegIndex = Array.IndexOf(args, "--ffmpeg");
         var ffmpeg = ffmpegIndex >= 0 && ffmpegIndex + 1 < args.Length ? args[ffmpegIndex + 1] : "ffmpeg";
         var audioDir = Path.Combine(repo, "promo", "audio");
+        var sixty = args.Contains("--sixty");
+        var soundtrack = sixty ? Soundtrack.Sixty : Soundtrack.Thirty;
+        var suffix = sixty ? "-60" : string.Empty;
         if (args.Contains("--soundtrack"))
         {
-            return MixSoundtrack(ffmpeg, Soundtrack.FfmpegArguments(audioDir), Path.Combine(outDir, "soundtrack.wav"));
+            return MixSoundtrack(ffmpeg, soundtrack, audioDir, Path.Combine(outDir, $"soundtrack{suffix}.wav"));
         }
 
         using var assets = PromoAssets.Create(repo, outDir);
-        var video = new PromoVideo(assets);
+        var video = new PromoVideo(assets, sixty);
 
-        var stillsOnly = args.Contains("--stills");
-        var stillTimes = new[] { 2.5, 6.5, 9.2, 10.6, 12.8, 14.3, 16.4, 18.0, 19.6, 22.0, 24.5, 28.0 };
+        var atIndex = Array.IndexOf(args, "--at");
+        var stillsOnly = args.Contains("--stills") || atIndex >= 0;
+        var stillTimes = atIndex >= 0 && atIndex + 1 < args.Length
+            ? args[atIndex + 1].Split(',').Select(value => double.Parse(value, System.Globalization.CultureInfo.InvariantCulture)).ToArray()
+            : sixty
+            ? new[] { 1.8, 6.0, 11.0, 14.0, 19.5, 21.5, 26.0, 29.5, 35.0, 37.0, 40.5, 42.5, 46.0, 47.6, 52.5, 57.5 }
+            : new[] { 2.5, 6.5, 9.2, 10.6, 12.8, 14.3, 16.4, 18.0, 19.6, 22.0, 24.5, 28.0 };
         foreach (var time in stillTimes)
         {
             using var still = video.Render(time);
-            still.Save(Path.Combine(outDir, $"still-{time:00.0}.png"), ImageFormat.Png);
+            still.Save(Path.Combine(outDir, $"still{suffix}-{time:00.0}.png"), ImageFormat.Png);
         }
 
         Console.WriteLine($"Stills written to {outDir}");
         if (stillsOnly) return 0;
 
-        var output = Path.Combine(outDir, "murmurkey-promo.mp4");
-        return Encode(video, ffmpeg, Soundtrack.FfmpegArguments(audioDir), output);
+        var output = Path.Combine(outDir, $"murmurkey-promo{suffix}.mp4");
+        return Encode(video, ffmpeg, soundtrack.FfmpegArguments(audioDir), output);
     }
 
     /// <summary>Writes the soundtrack alone, for listening to the mix without rendering video.</summary>
-    private static int MixSoundtrack(string ffmpeg, string soundtrack, string output)
+    private static int MixSoundtrack(string ffmpeg, Soundtrack soundtrack, string audioDir, string output)
     {
         // Input 0 is a silent placeholder so the voice and music keep their input numbers.
         var start = new ProcessStartInfo(ffmpeg,
-            $"-y -loglevel error -f lavfi -i anullsrc {soundtrack} -map [aout] -t {PromoVideo.Duration} \"{output}\"")
+            $"-y -loglevel error -f lavfi -i anullsrc {soundtrack.FfmpegArguments(audioDir)} -map [aout] -t {soundtrack.Duration} \"{output}\"")
         {
             UseShellExecute = false,
             RedirectStandardError = true,
@@ -75,7 +83,7 @@ internal static class Program
     {
         var start = new ProcessStartInfo(ffmpeg,
             $"-y -loglevel error -f rawvideo -pix_fmt bgra -s {PromoVideo.Width}x{PromoVideo.Height} -r {PromoVideo.Fps} -i - " +
-            $"{soundtrack} -map 0:v -map [aout] -t {PromoVideo.Duration} " +
+            $"{soundtrack} -map 0:v -map [aout] -t {video.Duration} " +
             $"-c:v libx264 -preset slow -crf 18 -pix_fmt yuv420p -c:a aac -b:a 192k -movflags +faststart \"{output}\"")
         {
             RedirectStandardInput = true,
@@ -87,7 +95,7 @@ internal static class Program
 
         var frameBytes = new byte[PromoVideo.Width * PromoVideo.Height * 4];
         var stdin = process.StandardInput.BaseStream;
-        var frames = (int)(PromoVideo.Duration * PromoVideo.Fps);
+        var frames = (int)(video.Duration * PromoVideo.Fps);
         for (var frame = 0; frame < frames; frame++)
         {
             using var bitmap = video.Render((double)frame / PromoVideo.Fps);
@@ -137,6 +145,15 @@ internal sealed class PromoAssets : IDisposable
     public required Bitmap DashboardAfter { get; init; }
     public required Bitmap Settings { get; init; }
 
+    // 60-second cut.
+    public required Bitmap HookArt { get; init; }
+    public required Bitmap PrivateArt { get; init; }
+    public required Bitmap Settings60 { get; init; }
+    public required Rectangle Settings60FirstRule { get; init; }
+    public required Rectangle Settings60Names { get; init; }
+    public required Bitmap DashboardSearch { get; init; }
+    public required Rectangle DashboardTimeCard { get; init; }
+
     public static PromoAssets Create(string repo, string outDir)
     {
         var concepts = Path.Combine(repo, "docs", "concepts");
@@ -159,12 +176,21 @@ internal sealed class PromoAssets : IDisposable
             dashboard.SetStatus("Ready. Hold Right Ctrl to dictate.", AppActivity.Ready);
         });
         history.Add(SampleHistory.Newest);
+        var timeCard = Rectangle.Empty;
         var after = Capture(new DashboardForm(history, () => { }, _ => { }), form =>
         {
             var dashboard = (DashboardForm)form;
             dashboard.SetHotkey("Right Ctrl");
             dashboard.RefreshResults(selectLatest: true);
             dashboard.SetStatus("Ready. Hold Right Ctrl to dictate.", AppActivity.Ready);
+        }, form => timeCard = Locate(form, c => c is Panel && c.AccessibleName == "TIME SAVED"));
+        var search = Capture(new DashboardForm(history, () => { }, _ => { }), form =>
+        {
+            var dashboard = (DashboardForm)form;
+            dashboard.SetHotkey("Right Ctrl");
+            dashboard.RefreshResults(selectLatest: true);
+            dashboard.SetStatus("Ready. Hold Right Ctrl to dictate.", AppActivity.Ready);
+            Find(form, c => c is TextBox && c.AccessibleName == "Search dictations")!.Text = "onboarding";
         });
 
         var settings = new AppSettings
@@ -185,6 +211,30 @@ internal sealed class PromoAssets : IDisposable
         };
         var settingsImage = Capture(new SettingsForm(settings), null);
 
+        // The 60-second cut's Settings use generic names only.
+        var settings60 = new AppSettings
+        {
+            WakePhrase = true,
+            Dictionary =
+            [
+                new DictionaryEntry { Heard = "pre a", Replacement = "Priya" },
+                new DictionaryEntry { Heard = "shiv on", Replacement = "Siobhan" },
+                new DictionaryEntry { Heard = "um", Replacement = "" }
+            ],
+            Vocabulary = ["Priya", "Siobhan", "Sam"],
+            MicrophoneName = string.Empty,
+            WhisperExecutablePath = settings.WhisperExecutablePath,
+            WhisperModelPath = settings.WhisperModelPath
+        };
+        Rectangle firstRule = Rectangle.Empty, names = Rectangle.Empty;
+        var settings60Image = Capture(new SettingsForm(settings60), null, form =>
+        {
+            var rules = (ListBox)Find(form, c => c is ListBox && c.AccessibleName == "Dictionary corrections")!;
+            var list = Locate(form, c => c == rules);
+            firstRule = new Rectangle(list.X, list.Y, list.Width, rules.ItemHeight);
+            names = Locate(form, c => c == Find(form, x => x is TextBox && x.AccessibleName?.StartsWith("Names and terms") == true)!.Parent);
+        });
+
         return new PromoAssets
         {
             Hero = hero,
@@ -193,12 +243,29 @@ internal sealed class PromoAssets : IDisposable
             Icon = new Bitmap(Path.Combine(repo, "Assets", "tray-icon.png")),
             DashboardBefore = before,
             DashboardAfter = after,
-            Settings = settingsImage
+            Settings = settingsImage,
+            HookArt = LoadOrFallback(Path.Combine(concepts, "promo60-key-art-hook.png")),
+            PrivateArt = LoadOrFallback(Path.Combine(concepts, "promo60-key-art-private.png")),
+            Settings60 = settings60Image,
+            Settings60FirstRule = firstRule,
+            Settings60Names = names,
+            DashboardSearch = search,
+            DashboardTimeCard = timeCard
         };
     }
 
+    private static Control? Find(Control root, Func<Control, bool> match) =>
+        root.Controls.Cast<Control>().Select(c => match(c) ? c : Find(c, match)).FirstOrDefault(c => c is not null);
+
+    /// <summary>A control's bounds in its form's client coordinates, which match the captured image.</summary>
+    private static Rectangle Locate(Form form, Func<Control, bool> match)
+    {
+        var control = Find(form, match) ?? throw new InvalidOperationException("Control to highlight not found.");
+        return form.RectangleToClient(control.RectangleToScreen(control.ClientRectangle));
+    }
+
     /// <summary>Draws a form offscreen and returns its client area.</summary>
-    private static Bitmap Capture(Form form, Action<Form>? setup)
+    private static Bitmap Capture(Form form, Action<Form>? setup, Action<Form>? measure = null)
     {
         using (form)
         {
@@ -215,6 +282,7 @@ internal sealed class PromoAssets : IDisposable
             var origin = form.PointToScreen(Point.Empty);
             var client = new Rectangle(origin.X - form.Left, origin.Y - form.Top, form.ClientSize.Width, form.ClientSize.Height);
             var image = whole.Clone(client, PixelFormat.Format32bppArgb);
+            measure?.Invoke(form);
             form.Close();
             return image;
         }
@@ -269,6 +337,10 @@ internal sealed class PromoAssets : IDisposable
         DashboardBefore.Dispose();
         DashboardAfter.Dispose();
         Settings.Dispose();
+        HookArt.Dispose();
+        PrivateArt.Dispose();
+        Settings60.Dispose();
+        DashboardSearch.Dispose();
     }
 }
 

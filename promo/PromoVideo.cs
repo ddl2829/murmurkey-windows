@@ -6,13 +6,16 @@ using System.Windows.Forms;
 
 namespace MurmurKey.Promo;
 
-/// <summary>The 30-second timeline: seven scenes joined by short crossfades, each timed to its voiceover line (see <see cref="Soundtrack"/>).</summary>
-internal sealed class PromoVideo
+/// <summary>
+/// The promo timelines: the 30-second cut (seven scenes) or the 60-second cut (ten scenes, in
+/// PromoVideo.Sixty.cs), joined by short crossfades and each timed to its voiceover line (see
+/// <see cref="Soundtrack"/>).
+/// </summary>
+internal sealed partial class PromoVideo
 {
     public const int Width = 1920;
     public const int Height = 1080;
     public const int Fps = 30;
-    public const double Duration = 30;
     private const double Fade = 0.5;
     // Between two desktop scenes a long dissolve shows both editors' text at once; keep it short.
     private const double QuickFade = 0.25;
@@ -30,10 +33,11 @@ internal sealed class PromoVideo
     private readonly PromoAssets _assets;
     private readonly (double Start, Action<Graphics, double> Draw, double FadeIn)[] _scenes;
 
-    public PromoVideo(PromoAssets assets)
+    public PromoVideo(PromoAssets assets, bool sixty = false)
     {
         _assets = assets;
-        _scenes =
+        Duration = sixty ? 60 : 30;
+        _scenes = sixty ? SixtyScenes() :
         [
             (0.0, Title, 0),
             (4.4, PushToTalk, Fade),
@@ -44,6 +48,8 @@ internal sealed class PromoVideo
             (25.6, EndCard, Fade)
         ];
     }
+
+    public double Duration { get; }
 
     public Bitmap Render(double time)
     {
@@ -92,10 +98,11 @@ internal sealed class PromoVideo
         DrawText(g, "Private, on-device dictation for Windows", 28, FontStyle.Regular, Cyan, x + 6, 672, Ease((t - 1.0) / 0.9));
     }
 
-    private void PushToTalk(Graphics g, double t)
+    // The 30-second voiceover says "Hold" at 0.2 s and "Let go" at 4.3 s.
+    private void PushToTalk(Graphics g, double t) => PushToTalkAt(g, t, pressAt: 0.5, releaseAt: 4.35, pasteAt: 4.95);
+
+    private void PushToTalkAt(Graphics g, double t, double pressAt, double releaseAt, double pasteAt)
     {
-        // The voiceover says "Hold" at 0.2 s and "Let go" at 4.3 s.
-        const double pressAt = 0.5, releaseAt = 4.35, pasteAt = 4.95;
         var listening = t >= pressAt && t < releaseAt;
         var spoken = Words(SampleHistory.PushToTalkText, (t - pressAt - 0.5) / (releaseAt - pressAt - 0.8));
         var pasted = t >= pasteAt ? Typed(SampleHistory.PushToTalkText, (t - pasteAt) / 0.35) : string.Empty;
@@ -121,10 +128,12 @@ internal sealed class PromoVideo
             t < releaseAt ? "See your words as you say them." : "Transcribed on your PC, in about a second.", t, t < releaseAt ? 0 : releaseAt);
     }
 
-    private void HandsFree(Graphics g, double t)
+    // The 30-second voiceover says "Double-press" at 0.25 s and "Right Alt" at 2.2 s.
+    private void HandsFree(Graphics g, double t) => HandsFreeAt(g, t, startAt: 0.65, shotAt: 2.3, stopAt: 4.0, pasteAt: 4.45, agent: false);
+
+    /// <summary>Hands-free dictation with a Right Alt screenshot; <paramref name="agent"/> pastes into a coding-agent prompt instead of a bug report.</summary>
+    private void HandsFreeAt(Graphics g, double t, double startAt, double shotAt, double stopAt, double pasteAt, bool agent)
     {
-        // The voiceover says "Double-press" at 0.25 s and "Right Alt" at 2.2 s.
-        const double startAt = 0.65, shotAt = 2.3, stopAt = 4.0, pasteAt = 4.45;
         var before = SampleHistory.HandsFreeBefore;
         var spokenBefore = Words(before, (t - startAt - 0.2) / (shotAt - startAt - 0.3));
         var spokenAfter = t > shotAt + 0.3 ? Words(SampleHistory.HandsFreeAfter, (t - shotAt - 0.4) / (stopAt - shotAt - 0.6)) : string.Empty;
@@ -134,7 +143,8 @@ internal sealed class PromoVideo
         var flash = t >= shotAt && t < shotAt + 0.5 ? 1 - (t - shotAt) / 0.5 : 0;
 
         DrawDesktop(g);
-        DrawEditor(g, t, "Bug report — Draft", "Checkout page, staging build\n\nSteps to reproduce:\n\n" + pasted, flash);
+        if (agent) DrawTerminal(g, t, "Coding agent", pasted, flash);
+        else DrawEditor(g, t, "Bug report — Draft", "Checkout page, staging build\n\nSteps to reproduce:\n\n" + pasted, flash);
         if (t >= startAt && t < pasteAt + 0.3)
         {
             var popIn = Ease((t - startAt) / 0.25);
@@ -156,14 +166,19 @@ internal sealed class PromoVideo
             DrawKeycap(g, "Right Ctrl", (t > 0.15 && t < 0.3) || (t > 0.45 && t < 0.6) || (t > stopAt - 0.15 && t < stopAt), t, taps: t < startAt + 0.6 ? 2 : 0);
         }
 
-        DrawCaption(g, t < shotAt - 0.2 ? "Double-press for hands-free." : "Right Alt drops in a screenshot.",
-            t < shotAt - 0.2 ? "Talk as long as you like." : "Its file path lands right where you said it.", t, t < shotAt - 0.2 ? 0 : shotAt - 0.2);
+        var second = agent
+            ? ("Right Alt adds a screenshot's file path.", "For agents that can open local files.")
+            : ("Right Alt drops in a screenshot.", "Its file path lands right where you said it.");
+        DrawCaption(g, t < shotAt - 0.2 ? "Double-press for hands-free." : second.Item1,
+            t < shotAt - 0.2 ? "Talk as long as you like." : second.Item2, t, t < shotAt - 0.2 ? 0 : shotAt - 0.2);
     }
 
-    private void WakePhrase(Graphics g, double t)
+    // The 30-second voiceover says "start transcription" from 0.85 s to 2.1 s.
+    private void WakePhrase(Graphics g, double t) =>
+        WakePhraseAt(g, t, sayAt: 0.75, heardAt: 2.1, "Say \u201Cstart transcription\u201D. The phrase is yours to change.");
+
+    private void WakePhraseAt(Graphics g, double t, double sayAt, double heardAt, string detail)
     {
-        // The voiceover says "start transcription" from 0.85 s to 2.1 s.
-        const double sayAt = 0.75, heardAt = 2.1;
         DrawDesktop(g);
         var spoken = t > heardAt + 0.4 ? Words("Ideas for the launch post: lead with privacy, then speed.", (t - heardAt - 0.4) / 0.9) : string.Empty;
         DrawEditor(g, t, "Launch notes", "Launch notes\n\n", flash: 0);
@@ -173,7 +188,7 @@ internal sealed class PromoVideo
         }
 
         DrawSpeechBubble(g, "\u201Cstart transcription\u201D", t, Ease((t - sayAt) / 0.3) * (t < heardAt + 0.6 ? 1 : 1 - Ease((t - heardAt - 0.6) / 0.3)));
-        DrawCaption(g, "Or don't touch the keyboard at all.", "Say \u201Cstart transcription\u201D. The phrase is yours to change.", t, 0);
+        DrawCaption(g, "Or don't touch the keyboard at all.", detail, t, 0);
     }
 
     private void Dashboard(Graphics g, double t)
@@ -283,7 +298,7 @@ internal sealed class PromoVideo
     }
 
     /// <summary>MurmurKey's on-screen overlay, drawn with the app's own layout at 150% scale.</summary>
-    private static void DrawOverlay(Graphics g, Color dot, string title, string hint, string preview, double alpha, string? flash)
+    private static void DrawOverlay(Graphics g, Color dot, string title, string hint, string preview, double alpha, string? flash, float? centerX = null)
     {
         if (alpha <= 0) return;
         float S(float value) => value * UiScale;
@@ -304,7 +319,7 @@ internal sealed class PromoVideo
         }
 
         var rise = (float)(16 * (1 - alpha));
-        var bounds = new Rectangle((Width - width) / 2, (int)(Height - height - S(40) + rise), width, height);
+        var bounds = new Rectangle((int)((centerX ?? Width / 2f) - width / 2f), (int)(Height - height - S(40) + rise), width, height);
         using var layer = new Bitmap(width, height, PixelFormat.Format32bppArgb);
         using (var lg = Graphics.FromImage(layer))
         {
