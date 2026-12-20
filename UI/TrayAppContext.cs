@@ -524,7 +524,8 @@ public sealed class TrayAppContext : ApplicationContext
     private void UpdateWakeListener(bool quiet = false)
     {
         var shouldListen = _settings.WakePhrase && _modelReady && !_shutdownStarted && !_disposed
-            && _dictation is null && _pendingRecordingStart is null && _finalizing == 0 && !_transcriptionGate.IsBusy;
+            && _dictation is null && _pendingRecordingStart is null && _finalizing == 0 && !_transcriptionGate.IsBusy
+            && !IsAssetPreparationInProgress();
         if (!shouldListen)
         {
             StopWakeListener();
@@ -555,9 +556,11 @@ public sealed class TrayAppContext : ApplicationContext
         {
             // Release the device handle; each failed retry would otherwise leak one.
             created?.Dispose();
-            if (quiet) return; // A retry while the microphone is still missing.
+            // A retry is already running: stay quiet until the microphone is back.
+            if (quiet || _wakeRetryTimer.Enabled) return;
             _logger.Error("Could not start listening for the wake phrase.", ex);
-            ShowStatus($"Could not listen for \"{_settings.WakeStartPhrase}\". Check the microphone.", balloon: true, activity: AppActivity.Attention);
+            ShowStatus($"Could not listen for \"{_settings.WakeStartPhrase}\". Check the microphone; MurmurKey will keep trying.", balloon: true, activity: AppActivity.Attention);
+            _wakeRetryTimer.Start();
         }
     }
 
@@ -588,6 +591,12 @@ public sealed class TrayAppContext : ApplicationContext
 
         _logger.Info("Wake phrase heard. Starting hands-free recording.");
         StartRecording(handsFree: true, wakePrefix: after);
+        // The whole dictation, stop phrase included, fit in one breath: finish right away.
+        if (new WakePhrase(_settings.WakeStopPhrase).IsIn(after))
+        {
+            _logger.Info("Stop phrase heard with the wake phrase. Stopping hands-free recording.");
+            StopRecording();
+        }
     }
 
     private TranscriptionOverlay Overlay => _overlay is { IsDisposed: false } ? _overlay : _overlay = new TranscriptionOverlay();

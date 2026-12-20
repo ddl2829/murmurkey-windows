@@ -50,8 +50,9 @@ public sealed class DictationSession : IDisposable
             StartedByWakePhrase = true;
             _stopPhrase = stopPhrase ?? new WakePhrase(WakePhrase.DefaultStop);
             // Words said right after the phrase start the text, so they start a sentence. The final
-            // pass composes the raw words (dictionary once); the preview shows them polished.
-            _wakePrefix = wakePrefix.Trim();
+            // pass composes the raw words (dictionary once, so its casing wins); the preview shows
+            // them polished.
+            _wakePrefix = Capitalize(wakePrefix.Trim());
             _earlierPreview = Capitalize(Polish(wakePrefix));
         }
     }
@@ -154,7 +155,7 @@ public sealed class DictationSession : IDisposable
         // them. On their own line, so a prefix that is only "(music)" is still filtered as a marker.
         segments[0] = string.Join('\n', new[] { _wakePrefix, segments[0] }.Where(part => part.Length > 0));
         var text = TranscriptComposer.Compose(segments, screenshots.Select(screenshot => screenshot.Path).ToList(), _dictionary, _settings.SpokenCommands);
-        return _stopPhrase is null ? text : Capitalize(_stopPhrase.TrimFrom(text));
+        return _stopPhrase is null ? text : _stopPhrase.TrimFrom(text);
     }
 
     /// <summary>
@@ -295,7 +296,13 @@ public sealed class DictationSession : IDisposable
         }
     }
 
-    private static string Capitalize(string text) => text.Length > 0 ? char.ToUpper(text[0]) + text[1..] : text;
+    /// <summary>Uppercases the first word's first letter, skipping leading punctuation such as "...".</summary>
+    private static string Capitalize(string text)
+    {
+        var i = 0;
+        while (i < text.Length && !char.IsLetterOrDigit(text[i])) i++;
+        return i < text.Length ? text[..i] + char.ToUpper(text[i]) + text[(i + 1)..] : text;
+    }
 
     private static string JoinPreview(params string[] parts) => string.Join(' ', parts.Where(part => part.Length > 0));
 
