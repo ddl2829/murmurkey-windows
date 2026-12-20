@@ -153,7 +153,9 @@ public sealed class DictationSession : IDisposable
 
         // Words said right after the wake phrase join the first segment, so "scratch that" can reach
         // them. On their own line, so a prefix that is only "(music)" is still filtered as a marker.
-        segments[0] = string.Join('\n', new[] { _wakePrefix, segments[0] }.Where(part => part.Length > 0));
+        // Anything said after a stop phrase in the same breath is not part of the dictation.
+        var prefix = _stopPhrase?.TrimFrom(_wakePrefix) ?? _wakePrefix;
+        segments[0] = string.Join('\n', new[] { prefix, segments[0] }.Where(part => part.Length > 0));
         var text = TranscriptComposer.Compose(segments, screenshots.Select(screenshot => screenshot.Path).ToList(), _dictionary, _settings.SpokenCommands);
         return _stopPhrase is null ? text : _stopPhrase.TrimFrom(text);
     }
