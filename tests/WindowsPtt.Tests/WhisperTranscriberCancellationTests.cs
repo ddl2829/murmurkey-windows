@@ -27,7 +27,9 @@ public sealed class WhisperTranscriberCancellationTests
                 "powershell.exe"),
             WhisperModelPath = modelPath,
             WhisperArgumentsTemplate =
-                "-NoProfile -Command \"$child = Start-Process powershell.exe -ArgumentList '-NoProfile','-Command','Start-Sleep -Seconds 30' -PassThru; " +
+                // -NoNewWindow keeps the grandchild in the hidden console; otherwise it opens a
+                // visible terminal window that is left behind when the test kills it.
+                "-NoProfile -Command \"$child = Start-Process powershell.exe -ArgumentList '-NoProfile','-Command','Start-Sleep -Seconds 30' -NoNewWindow -PassThru; " +
                 "Set-Content -LiteralPath '{output_base}.txt' -Value 'partial'; " +
                 "Set-Content -LiteralPath '{output_base}.child' -Value $child.Id; Wait-Process -Id $child.Id\""
         };
