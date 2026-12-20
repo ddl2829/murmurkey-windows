@@ -81,6 +81,8 @@ dotnet publish -c Release -o dist
 
 Each Release publish builds the self-contained **win-x64** `dist\MurmurKey.exe`, installs it to `%LocalAppData%\MurmurKey\App\MurmurKey.exe`, and restarts MurmurKey from there ([scripts/install-and-restart.ps1](scripts/install-and-restart.ps1)). Running copies, including one started with `dotnet run`, are asked to exit cleanly first and are stopped only if they have not exited after 20 seconds. Add `-p:InstallAfterPublish=false` to build without installing. The build includes the .NET runtime; the Whisper engine and model are separate downloads on first use when missing. [Publish MurmurKey.cmd](<Publish MurmurKey.cmd>) runs the same publish command.
 
+A 30-second promo video is rendered from the real dashboard and Settings windows with sample data; see [promo/README.md](promo/README.md).
+
 ## Setup and maintenance
 
 <details>

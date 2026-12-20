@@ -31,3 +31,6 @@ TestResults/
 coverage/
 *.coverage
 *.coveragexml
+
+# Promo video renders (promo/README.md)
+promo/out/
