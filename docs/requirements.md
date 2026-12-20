@@ -48,6 +48,7 @@ This page lists what the current build does and where it falls short. [architect
 - **Custom runtime path:** a custom executable path that does not exist triggers a download into the managed folder and then fails on each dictation.
 - **Shortcut overlap:** holding Right Ctrl for more than 100 ms as part of an ordinary shortcut (Right Ctrl+C) starts a recording.
 - **Leftover temp files:** a crash can leave `windows-ptt-*` WAV files in the Windows temp folder; there is no startup sweep.
-- **Shortcut passes through:** the shortcut key is not swallowed, so a non-modifier shortcut such as F8 also reaches the focused app, including its auto-repeat while held. The default Right Ctrl is unaffected. a new dictation is ignored while a download or transcription is running.
+- **Shortcut passes through:** the shortcut key is not swallowed, so a non-modifier shortcut such as F8 also reaches the focused app, including its auto-repeat while held. The default Right Ctrl is unaffected.
+- **Busy state:** a new dictation is ignored while a download or transcription is running.
 - **Display scaling:** forms use fixed pixel layouts and have not been tested on mixed-DPI setups.
 - **Release tests:** the app sets a runtime identifier and self-contained output for every Release build, so `dotnet test -c Release` may fail; tests are run in Debug.

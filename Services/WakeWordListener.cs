@@ -49,10 +49,24 @@ public sealed class WakeWordListener : IDisposable
             BufferMilliseconds = BufferMilliseconds
         };
         _waveIn.DataAvailable += OnDataAvailable;
+        _waveIn.RecordingStopped += OnRecordingStopped;
     }
 
     /// <summary>Raised on a background thread with whatever was said after the wake phrase.</summary>
     public event Action<string>? Detected;
+
+    /// <summary>Raised when capture stops on its own, for example when the microphone is unplugged.</summary>
+    public event Action<Exception?>? Failed;
+
+    private void OnRecordingStopped(object? sender, StoppedEventArgs e)
+    {
+        lock (_sync)
+        {
+            if (_disposed) return;
+        }
+
+        Failed?.Invoke(e.Exception);
+    }
 
     public void Start() => _waveIn.StartRecording();
 
@@ -215,6 +229,7 @@ public sealed class WakeWordListener : IDisposable
 
         _stopping.Cancel();
         _waveIn.DataAvailable -= OnDataAvailable;
+        _waveIn.RecordingStopped -= OnRecordingStopped;
         try
         {
             _waveIn.StopRecording();

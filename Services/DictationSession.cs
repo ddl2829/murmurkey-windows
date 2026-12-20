@@ -49,9 +49,10 @@ public sealed class DictationSession : IDisposable
         {
             StartedByWakePhrase = true;
             _stopPhrase = stopPhrase ?? new WakePhrase(WakePhrase.DefaultStop);
-            var prefix = Polish(wakePrefix);
-            // Words said right after the phrase start the text, so they start a sentence.
-            _wakePrefix = _earlierPreview = prefix.Length > 0 ? char.ToUpper(prefix[0]) + prefix[1..] : prefix;
+            // Words said right after the phrase start the text, so they start a sentence. The final
+            // pass composes the raw words (dictionary once); the preview shows them polished.
+            _wakePrefix = Capitalize(wakePrefix.Trim());
+            _earlierPreview = Capitalize(Polish(wakePrefix));
         }
     }
 
@@ -292,6 +293,8 @@ public sealed class DictationSession : IDisposable
             return JoinPreview(_earlierPreview, _currentPreview);
         }
     }
+
+    private static string Capitalize(string text) => text.Length > 0 ? char.ToUpper(text[0]) + text[1..] : text;
 
     private static string JoinPreview(params string[] parts) => string.Join(' ', parts.Where(part => part.Length > 0));
 

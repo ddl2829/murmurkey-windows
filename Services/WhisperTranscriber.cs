@@ -8,6 +8,9 @@ namespace WindowsPtt.Services;
 
 public sealed class WhisperTranscriber : IDisposable
 {
+    // Each server piece is at most MaxClipDuration of audio; even a large model on a slow CPU
+    // finishes one well inside this.
+    private static readonly TimeSpan ServerPieceTimeout = TimeSpan.FromMinutes(2);
     private readonly AppLogger _logger;
     private readonly Func<string> _createOutputBase;
     private readonly WhisperServer _server;
@@ -67,7 +70,10 @@ public sealed class WhisperTranscriber : IDisposable
                 {
                     foreach (var piece in pieces)
                     {
-                        texts.Add((await _server.TranscribeAsync(piece, prompt, cancellationToken)).Trim());
+                        // A stalled server would otherwise hold the transcription gate until restart.
+                        using var deadline = CancellationTokenSource.CreateLinkedTokenSource(cancellationToken);
+                        deadline.CancelAfter(ServerPieceTimeout);
+                        texts.Add((await _server.TranscribeAsync(piece, prompt, deadline.Token)).Trim());
                     }
                 }
                 finally
@@ -75,7 +81,8 @@ public sealed class WhisperTranscriber : IDisposable
                     foreach (var piece in pieces.Where(piece => piece != inputPath)) TryDelete(piece);
                 }
 
-                var text = string.Join(' ', texts.Where(part => part.Length > 0));
+                // One piece per line, so the filter still sees a piece that is only "(music)" as a marker line.
+                var text = string.Join('\n', texts.Where(part => part.Length > 0));
                 if (verbose)
                 {
                     _logger.Info($"whisper-server completed. transcript_length={text.Length}, pieces={pieces.Count}, elapsed_ms={Stopwatch.GetElapsedTime(started).TotalMilliseconds:N0}");
@@ -87,6 +94,11 @@ public sealed class WhisperTranscriber : IDisposable
             catch (Exception ex) when (ex is HttpRequestException or InvalidOperationException or JsonException or IOException or KeyNotFoundException)
             {
                 _logger.Error("whisper-server request failed; retrying this clip with whisper-cli.", ex);
+            }
+            catch (OperationCanceledException ex) when (!cancellationToken.IsCancellationRequested)
+            {
+                _logger.Error($"whisper-server did not answer within {ServerPieceTimeout.TotalSeconds:N0} s; restarting it and retrying this clip with whisper-cli.", ex);
+                await _server.StopAsync();
             }
         }
 
@@ -135,7 +147,13 @@ public sealed class WhisperTranscriber : IDisposable
             // The caller only cleans up pieces it receives; don't leave recorded audio in %TEMP%.
             foreach (var piece in pieces)
             {
-                File.Delete(piece);
+                try
+                {
+                    File.Delete(piece);
+                }
+                catch (Exception ex) when (ex is IOException or UnauthorizedAccessException)
+                {
+                }
             }
 
             throw;

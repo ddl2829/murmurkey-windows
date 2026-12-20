@@ -45,6 +45,8 @@ public sealed class TrayAppContext : ApplicationContext
     private DictationSession? _dictation;
     private WakeWordListener? _wakeListener;
     private bool _modelReady;
+    // Recordings handed to ProcessRecordingAsync that have not been delivered yet.
+    private int _finalizing;
     private bool _hotkeyActive;
     private bool _ignoreHotkeyUntilRelease;
     private long _hotkeyPressedAt;
@@ -502,7 +504,7 @@ public sealed class TrayAppContext : ApplicationContext
     private void UpdateWakeListener()
     {
         var shouldListen = _settings.WakePhrase && _modelReady && !_shutdownStarted && !_disposed
-            && _dictation is null && _pendingRecordingStart is null && !_transcriptionGate.IsBusy;
+            && _dictation is null && _pendingRecordingStart is null && _finalizing == 0 && !_transcriptionGate.IsBusy;
         if (!shouldListen)
         {
             StopWakeListener();
@@ -523,6 +525,7 @@ public sealed class TrayAppContext : ApplicationContext
             settings.Dictionary = new();
             var listener = new WakeWordListener(deviceNumber, new WakePhrase(settings.WakeStartPhrase), (path, token) => _transcriber.TranscribeAsync(settings, path, token, verbose: false), _logger);
             listener.Detected += after => UpdateTray(() => OnWakePhrase(listener, after));
+            listener.Failed += error => UpdateTray(() => OnWakeListenerFailed(listener, error));
             listener.Start();
             _wakeListener = listener;
             _logger.Info("Listening for the wake phrase.");
@@ -532,6 +535,15 @@ public sealed class TrayAppContext : ApplicationContext
             _logger.Error("Could not start listening for the wake phrase.", ex);
             ShowStatus($"Could not listen for \"{_settings.WakeStartPhrase}\". Check the microphone.", balloon: true, activity: AppActivity.Attention);
         }
+    }
+
+    private void OnWakeListenerFailed(WakeWordListener listener, Exception? error)
+    {
+        if (!ReferenceEquals(_wakeListener, listener)) return;
+        _logger.Error("Wake phrase microphone stopped on its own.", error ?? new IOException("Capture stopped."));
+        // Dropping the dead listener lets the next idle check open the microphone again.
+        StopWakeListener();
+        ShowStatus($"Stopped listening for \"{_settings.WakeStartPhrase}\". Check the microphone.", balloon: true, activity: AppActivity.Attention);
     }
 
     private void StopWakeListener()
@@ -650,7 +662,6 @@ public sealed class TrayAppContext : ApplicationContext
         _maxRecordingTimer.Stop();
         _logger.Info($"Recording stopped. duration={recording.ToDuration(recording.Length).TotalSeconds:N1}s, screenshots={dictation.ScreenshotCount}, discard={dictation.Discard}, exception_present={e.Exception is not null}");
 
-        var processing = false;
         if (e.Exception is not null)
         {
             _logger.Error("Recording stopped with an error.", e.Exception);
@@ -660,8 +671,7 @@ public sealed class TrayAppContext : ApplicationContext
             }
 
             // Keep what was recorded before the device failed.
-            processing = !dictation.Discard && !_shutdownStarted && recording.Length > 0;
-            if (processing)
+            if (!dictation.Discard && !_shutdownStarted && recording.Length > 0)
             {
                 _applicationLifetime.Track(ProcessRecordingAsync(dictation));
             }
@@ -678,7 +688,6 @@ public sealed class TrayAppContext : ApplicationContext
         }
         else
         {
-            processing = true;
             _applicationLifetime.Track(ProcessRecordingAsync(dictation));
         }
 
@@ -688,13 +697,14 @@ public sealed class TrayAppContext : ApplicationContext
             StartHandsFree();
         }
 
-        // Processing restarts the listener when it finishes; until then it would compete for the engine.
-        if (!processing) UpdateWakeListener();
+        UpdateWakeListener();
     }
 
     private async Task ProcessRecordingAsync(DictationSession dictation)
     {
         using var ownedDictation = dictation;
+        // Counted before the first await, so the wake listener stays off until delivery ends.
+        _finalizing++;
         try
         {
             await dictation.StopPreviewAsync();
@@ -774,6 +784,7 @@ public sealed class TrayAppContext : ApplicationContext
             {
                 // A new recording may already own the overlay.
                 if (_dictation is null) _overlay?.HideOverlay();
+                _finalizing--;
                 UpdateWakeListener();
             });
         }
