@@ -9,7 +9,7 @@ namespace WindowsPtt.Services;
 /// </summary>
 public sealed class RecordingSession : IDisposable
 {
-    private readonly WaveInEvent _waveIn;
+    private readonly WaveIn _waveIn;
     private readonly MemoryStream _audio = new();
     private readonly TaskCompletionSource _completion = new(TaskCreationOptions.RunContinuationsAsynchronously);
     private readonly object _audioSync = new();
@@ -17,7 +17,7 @@ public sealed class RecordingSession : IDisposable
 
     public RecordingSession(int deviceNumber, int sampleRate, int channels)
     {
-        _waveIn = new WaveInEvent
+        _waveIn = new WaveIn
         {
             DeviceNumber = deviceNumber,
             WaveFormat = new WaveFormat(sampleRate, channels)

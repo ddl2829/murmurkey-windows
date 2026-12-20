@@ -26,11 +26,9 @@ The recognizer needs its runtime and model. If missing, MurmurKey downloads them
 ## Requirements
 
 - Windows. The project does not currently specify a minimum Windows version.
-- .NET 8 SDK to build and run from source.
+- .NET 10 SDK to build and run from source.
 - A microphone.
 - Internet access for the first runtime and model download, unless both are already installed and configured.
-
-This project targets .NET 8. Microsoft ended support for .NET 8 on November 10, 2026; see the [official .NET support policy](https://dotnet.microsoft.com/en-us/platform/support/policy/dotnet-core). Retarget to a supported .NET version before distributing a maintained binary release.
 
 ## Build and run
 

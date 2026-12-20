@@ -21,7 +21,7 @@ public sealed class WakeWordListener : IDisposable
     private static readonly TimeSpan CutOverlap = TimeSpan.FromMilliseconds(1500);
     private const double MinimumThreshold = 0.008;
 
-    private readonly WaveInEvent _waveIn;
+    private readonly WaveIn _waveIn;
     private readonly Func<string, CancellationToken, Task<string>> _transcribe;
     private readonly WakePhrase _phrase;
     private readonly AppLogger _logger;
@@ -42,7 +42,7 @@ public sealed class WakeWordListener : IDisposable
         _phrase = phrase;
         _transcribe = transcribe;
         _logger = logger;
-        _waveIn = new WaveInEvent
+        _waveIn = new WaveIn
         {
             DeviceNumber = deviceNumber,
             WaveFormat = new WaveFormat(SampleRate, 16, 1),

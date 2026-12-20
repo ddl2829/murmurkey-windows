@@ -1,3 +1,4 @@
+using System.ComponentModel;
 using System.Drawing;
 using System.Drawing.Drawing2D;
 using System.Windows.Forms;
@@ -155,6 +156,8 @@ internal sealed class KeyButton : Button
     }
 
     /// <summary>Marks the key as waiting for input, such as while a new shortcut is being captured.</summary>
+    // Runtime state only; never set from the designer.
+    [DesignerSerializationVisibility(DesignerSerializationVisibility.Hidden)]
     public bool Highlighted
     {
         get => _highlighted;
@@ -433,6 +436,8 @@ internal sealed class TabButton : Button
         AccessibleRole = AccessibleRole.PageTab;
     }
 
+    // Runtime state only; never set from the designer.
+    [DesignerSerializationVisibility(DesignerSerializationVisibility.Hidden)]
     public bool Selected
     {
         get => _selected;
@@ -531,6 +536,8 @@ internal class BorderPanel : Panel
         DoubleBuffered = true;
     }
 
+    // Runtime state only; never set from the designer.
+    [DesignerSerializationVisibility(DesignerSerializationVisibility.Hidden)]
     public Color BorderColor { get; set; } = Theme.Border;
 
     protected override void OnPaint(PaintEventArgs e)

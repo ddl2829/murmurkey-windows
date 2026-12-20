@@ -19,8 +19,8 @@ This snapshot records the working tree reviewed on 2026-11-28. It is not a curre
 | 11 | Low | "No speech detected" is shown only in the dashboard; no cue or balloon. A failed download has no Retry action, and the next dictation silently waits on a multi-minute download. | `TrayAppContext.cs` | Short cue/balloon; dashboard Retry; block dictation until assets are ready. |
 | 12 | Low | Microphone is device index 0, not the system default (`WAVE_MAPPER`, -1); no device selection; no watchdog if `RecordingStopped` never fires after an unplug. | `RecordingSession.cs` | `DeviceNumber = -1` plus device picker; stop watchdog. |
 | 13 | Low | No per-monitor DPI mode; forms use fixed pixel layouts and blur on mixed-DPI setups. | `WindowsPtt.csproj`, forms | `ApplicationHighDpiMode=PerMonitorV2`, then verify layouts. |
-| 14 | Low | Settings have no schema version; the saved default runtime path pins `v1.8.4`, so a `ReleaseVersion` bump never upgrades an existing install. | `Config/`, `TrayAppContext.ValidateSettings` | Add `SettingsVersion` or store "managed" instead of a concrete path. |
-| 15 | Low | Targets .NET 8, whose support ended 2026-11-10. | both `.csproj` files | Retarget to `net10.0-windows`. |
+| 14 | Low | Settings have no schema version; the saved default runtime path pins `v1.8.4`, so a `ReleaseVersion` bump never upgrades an existing install. | `Config/`, `TrayAppContext.ValidateSettings` | Resolved: `ValidateSettings` moves any managed runtime path to the current release (`WhisperRuntimeCatalog.IsManagedExecutablePath`). |
+| 15 | Low | Targets .NET 8, whose support ended 2026-11-10. | both `.csproj` files | Resolved: all projects target `net10.0-windows`. |
 | 16 | Low | `dotnet test -c Release` likely fails (NETSDK1151): the app sets `SelfContained`/RID for all Release builds and the test project references it. Not verified. | `WindowsPtt.csproj` | Apply RID/self-contained only when publishing. |
 
 ## Maintainability notes

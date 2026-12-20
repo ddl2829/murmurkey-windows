@@ -820,8 +820,10 @@ public sealed class TrayAppContext : ApplicationContext
 
     private AppSettings ValidateSettings(AppSettings settings)
     {
+        // A managed runtime from an earlier release moves to the current one, which is then downloaded.
         if (string.IsNullOrWhiteSpace(settings.WhisperExecutablePath)
-            || string.Equals(settings.WhisperExecutablePath, AppSettings.LegacyWhisperExecutablePath, StringComparison.OrdinalIgnoreCase))
+            || string.Equals(settings.WhisperExecutablePath, AppSettings.LegacyWhisperExecutablePath, StringComparison.OrdinalIgnoreCase)
+            || WhisperRuntimeCatalog.IsManagedExecutablePath(settings.WhisperExecutablePath))
         {
             settings.WhisperExecutablePath = WhisperRuntimeCatalog.GetDefaultExecutablePath();
         }

@@ -206,7 +206,7 @@ internal sealed class PromoAssets : IDisposable
             ],
             Vocabulary = ["Kubernetes", "Figma", "onboarding"],
             MicrophoneName = string.Empty,
-            WhisperExecutablePath = @"C:\Users\Alex\AppData\Local\MurmurKey\Runtime\whisper.cpp\v1.8.4\Release\whisper-cli.exe",
+            WhisperExecutablePath = @"C:\Users\Alex\AppData\Local\MurmurKey\Runtime\whisper.cpp\v1.9.6\Release\whisper-cli.exe",
             WhisperModelPath = @"C:\Users\Alex\AppData\Local\MurmurKey\Models\ggml-small.bin"
         };
         var settingsImage = Capture(new SettingsForm(settings), null);
