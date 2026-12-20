@@ -17,10 +17,16 @@ public sealed class WhisperServer : IDisposable
 {
     public const string ExecutableName = "whisper-server.exe";
 
-    // Whisper's encoder sees 30 s of audio as 1500 frames (50 per second).
-    private const int FullAudioContext = 1500;
-    private const int MinimumAudioContext = 384;
-    private const double AudioContextMarginSeconds = 2.0;
+    /// <summary>
+    /// Encoder frames per request, fixed for the server's lifetime: 768 of Whisper's 1500 frames
+    /// for 30 s (about 15 s of audio), which halves the work for typical clips. It must not change
+    /// between requests: in whisper.cpp 1.8.4, a request with a different audio_ctx than the one
+    /// before corrupts later results (changed words, a repeated sentence, a stray "[Music]").
+    /// </summary>
+    public const int AudioContext = 768;
+
+    /// <summary>The longest clip one request covers, leaving 2 s of the window as margin.</summary>
+    public static readonly TimeSpan MaxClipDuration = TimeSpan.FromSeconds(AudioContext / 50.0 - 2.0);
     private static readonly TimeSpan StartupTimeout = TimeSpan.FromSeconds(90);
 
     private readonly AppLogger _logger;
@@ -42,16 +48,6 @@ public sealed class WhisperServer : IDisposable
     public static string GetExecutablePath(AppSettings settings) =>
         Path.Combine(Path.GetDirectoryName(settings.WhisperExecutablePath) ?? string.Empty, ExecutableName);
 
-    /// <summary>
-    /// Encoder frames to use for a clip: enough for the audio plus a margin, rounded up so
-    /// similar clip lengths share work sizes. Zero means the full 30 s window.
-    /// </summary>
-    public static int GetAudioContext(TimeSpan duration)
-    {
-        var frames = (int)Math.Ceiling((duration.TotalSeconds + AudioContextMarginSeconds) * 50);
-        frames = Math.Max(MinimumAudioContext, (frames + 63) / 64 * 64);
-        return frames >= FullAudioContext ? 0 : frames;
-    }
 
     /// <summary>
     /// Starts the server for these settings, or reuses the running one. Returns false when the
@@ -128,7 +124,8 @@ public sealed class WhisperServer : IDisposable
     }
 
     /// <param name="prompt">Names and terms for Whisper to expect; empty for none.</param>
-    public async Task<string> TranscribeAsync(string wavPath, int audioContext, string prompt, CancellationToken cancellationToken)
+    /// <param name="wavPath">A clip no longer than <see cref="MaxClipDuration"/>; the rest would not be heard.</param>
+    public async Task<string> TranscribeAsync(string wavPath, string prompt, CancellationToken cancellationToken)
     {
         var baseUri = _baseUri ?? throw new InvalidOperationException("whisper-server is not running.");
         using var content = new MultipartFormDataContent();
@@ -141,10 +138,7 @@ public sealed class WhisperServer : IDisposable
             content.Add(new StringContent(prompt), "prompt");
         }
 
-        if (audioContext > 0)
-        {
-            content.Add(new StringContent(audioContext.ToString(CultureInfo.InvariantCulture)), "audio_ctx");
-        }
+        content.Add(new StringContent(AudioContext.ToString(CultureInfo.InvariantCulture)), "audio_ctx");
 
         using var response = await _http.PostAsync(new Uri(baseUri, "inference"), content, cancellationToken);
         var body = await response.Content.ReadAsStringAsync(cancellationToken);

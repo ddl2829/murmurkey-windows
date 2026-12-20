@@ -60,11 +60,25 @@ public sealed class WhisperTranscriber : IDisposable
             try
             {
                 var started = Stopwatch.GetTimestamp();
-                var audioContext = WhisperServer.GetAudioContext(GetDuration(inputPath));
-                var text = (await _server.TranscribeAsync(inputPath, audioContext, VocabularyPrompt.Build(settings.Vocabulary, settings.Dictionary), cancellationToken)).Trim();
+                var prompt = VocabularyPrompt.Build(settings.Vocabulary, settings.Dictionary);
+                var pieces = await SplitForServerAsync(inputPath, cancellationToken);
+                var texts = new List<string>(pieces.Count);
+                try
+                {
+                    foreach (var piece in pieces)
+                    {
+                        texts.Add((await _server.TranscribeAsync(piece, prompt, cancellationToken)).Trim());
+                    }
+                }
+                finally
+                {
+                    foreach (var piece in pieces.Where(piece => piece != inputPath)) TryDelete(piece);
+                }
+
+                var text = string.Join(' ', texts.Where(part => part.Length > 0));
                 if (verbose)
                 {
-                    _logger.Info($"whisper-server completed. transcript_length={text.Length}, audio_ctx={audioContext}, elapsed_ms={Stopwatch.GetElapsedTime(started).TotalMilliseconds:N0}");
+                    _logger.Info($"whisper-server completed. transcript_length={text.Length}, pieces={pieces.Count}, elapsed_ms={Stopwatch.GetElapsedTime(started).TotalMilliseconds:N0}");
                     _logger.Info($"whisper-server transcript='{EscapeForLog(text)}'");
                 }
 
@@ -79,10 +93,54 @@ public sealed class WhisperTranscriber : IDisposable
         return await TranscribeWithCliAsync(settings, inputPath, cancellationToken, verbose);
     }
 
-    private static TimeSpan GetDuration(string wavPath)
+    /// <summary>
+    /// The server only sees <see cref="WhisperServer.MaxClipDuration"/> of audio per request, so a
+    /// longer clip is cut at pauses into pieces written next to it; a short clip is returned as is.
+    /// </summary>
+    private static async Task<List<string>> SplitForServerAsync(string wavPath, CancellationToken cancellationToken)
     {
-        using var reader = new WaveFileReader(wavPath);
-        return reader.TotalTime;
+        WaveFormat format;
+        byte[] pcm;
+        await using (var reader = new WaveFileReader(wavPath))
+        {
+            if (reader.TotalTime <= WhisperServer.MaxClipDuration)
+            {
+                return [wavPath];
+            }
+
+            format = reader.WaveFormat;
+            pcm = new byte[reader.Length];
+            reader.ReadExactly(pcm);
+        }
+
+        var pieces = new List<string>();
+        var start = 0;
+        foreach (var end in AudioSplitter.FindCuts(pcm, format.AverageBytesPerSecond, format.BlockAlign, WhisperServer.MaxClipDuration).Append(pcm.Length))
+        {
+            cancellationToken.ThrowIfCancellationRequested();
+            var piece = Path.Combine(Path.GetTempPath(), $"windows-ptt-piece-{Guid.NewGuid():N}.wav");
+            await using (var writer = new WaveFileWriter(piece, format))
+            {
+                writer.Write(pcm, start, end - start);
+            }
+
+            pieces.Add(piece);
+            start = end;
+        }
+
+        return pieces;
+    }
+
+    private void TryDelete(string path)
+    {
+        try
+        {
+            File.Delete(path);
+        }
+        catch (Exception ex) when (ex is IOException or UnauthorizedAccessException)
+        {
+            _logger.Error($"Failed to delete temporary audio '{path}'.", ex);
+        }
     }
 
     private async Task<string> TranscribeWithCliAsync(AppSettings settings, string inputPath, CancellationToken cancellationToken, bool verbose)
